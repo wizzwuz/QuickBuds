@@ -31,9 +31,12 @@ object ProblemReport {
     /** The log's first line: phone, Android, QuickBuds, buds model and firmware. Exported logs start with it too. */
     fun header(c: Context): String {
         val p = c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE)
-        val model = ModelCatalog.current(c)?.name ?: p.getString(ModelCatalog.KEY_DEVICE_NAME, null) ?: "unknown buds"
-        val id = Capabilities.productId(c) ?: "?"
-        val fw = Capabilities.firmware(c) ?: "?"
+        val model = ModelCatalog.reportModel(c)?.second ?: p.getString(ModelCatalog.KEY_DEVICE_NAME, null) ?: "unknown buds"
+        // A Soundcore link has no OPPO product id or firmware value: the saved ones belong to the last OPPO buds.
+        val sc = com.spizganed.quickbuds.protocol.Soundcore.state(c)?.takeIf { com.spizganed.quickbuds.protocol.Soundcore.active(c) }
+        val id = sc?.optString("model") ?: Capabilities.productId(c) ?: "?"
+        val fw = sc?.optJSONArray("firmware")?.let { a -> (0 until a.length()).joinToString("/") { a.getString(it) } }
+            ?: Capabilities.firmware(c) ?: "?"
         return "QuickBuds ${UpdateChecker.installed(c)} | ${Build.MANUFACTURER} ${Build.MODEL} | " +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) | $model ($id) firmware $fw"
     }
@@ -79,7 +82,7 @@ object ProblemReport {
     }
 
     /**
-     * A packet line whose bytes hold device addresses and names (PROTOCOL.md §19 device list and device manager:
+     * A packet line whose bytes hold device addresses and names (OPPO-PROTOCOL.md §19 device list and device manager:
      * `0x8112`, `0x0429`, `0x8132`, push `0x0204` sub `06` and `F2`) keeps only its header.
      */
     private fun dropDeviceNames(line: String): String {

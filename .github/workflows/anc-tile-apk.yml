@@ -113,6 +113,13 @@ jobs:
           chmod +x gradlew
           cat gradle/wrapper/gradle-wrapper.properties
 
+      # The Rust core as a native library for the app (core-jni/, shadow mode). The runner has the NDK.
+      - name: Core library for Android
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk --version "^3" --locked
+          cd core-jni && cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release
+
       - name: Build APKs
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease
 

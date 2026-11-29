@@ -33,6 +33,8 @@ impl<'a> Profile<'a> {
     pub fn personal_anc(&self) -> bool { self.flag("personalAnc") }
     pub fn find_phone(&self) -> bool { self.flag("findPhone") }
     pub fn wind_mode(&self) -> bool { self.flag("windMode") }
+    /// The lowest firmware with the wind switch (realme Link's gate). Older firmware answers `1A=0` for any id.
+    pub fn wind_firmware(&self) -> Option<&'a str> { self.0.and_then(|m| m["windFirmware"].as_str()) }
     /// A write-only row flag (`volumeEnhancer`, `autoAnswer`): the buds do not report it.
     pub fn write_only(&self, key: &str) -> bool { self.flag(key) }
     pub fn hi_res(&self) -> bool { self.flag("hiRes") }
@@ -69,6 +71,12 @@ impl<'a> Profile<'a> {
     /// `longPressType`: each bud has its own hold; the bits are its choices. 0: one shared hold.
     pub fn hold_mask(&self) -> i64 { self.int("holdMask") }
     pub fn shared_hold(&self) -> bool { self.flag("sharedHold") }
+    /// The hold noise cycles to read (`0x010C 02 <type>`): one per bud when the hold is per bud and not shared,
+    /// else the shared one (`GestureModel.holdTypes`).
+    pub fn hold_types(&self) -> Vec<u8> {
+        if self.hold_mask() != 0 && !self.shared_hold() { vec![crate::oppo::types::HOLD_TYPE_LEFT, crate::oppo::types::HOLD_TYPE_RIGHT] }
+        else { vec![crate::oppo::types::HOLD_TYPE_SHARED] }
+    }
     pub fn one_button(&self) -> bool { self.flag("oneButton") }
     pub fn both_hold(&self) -> bool { self.flag("bothHold") }
     /// OnePlus Buds, Buds Z: previous and next track are `fn` 4 and 5.

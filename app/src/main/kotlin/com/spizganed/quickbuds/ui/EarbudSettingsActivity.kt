@@ -120,7 +120,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         if (RowRules.FIRMWARE in rows) {
             root.addView(SettingRowFactory.sectionLabel(this, R.string.earbuds_section_about))
             // No firmware updates here: a failed flash can brick the buds, so a tap
-            // points to HeyMelody instead.
+            // points to the official app instead.
             val row = SettingRowFactory.build(this, R.drawable.ic_info, R.string.row_firmware_title, 0, null) {
                 ConfirmDialog.show(this, getString(R.string.firmware_dialog_title),
                     getString(R.string.firmware_dialog_body), getString(R.string.dialog_close), cancelRes = null)
@@ -133,12 +133,13 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
+    /** The row shows the version only; the dialog says where to update. */
     private fun paintFirmware(version: String? = Capabilities.firmware(this)) {
         firmwareText?.text = version ?: "—"
     }
 
     /**
-     * `0x0403` on/off switches HeyMelody has and Buds 4 lacks (PROTOCOL.md §16), each shown only where
+     * `0x0403` on/off switches HeyMelody has and Buds 4 lacks (OPPO-PROTOCOL.md §16), each shown only where
      * [rows] lists it ([RowRules]). Unverified on buds until an owner reads a write back.
      */
     private fun features(root: LinearLayout, rows: Set<String>) {
@@ -181,7 +182,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             }
             addSwitch(id, icon, title, sub, sw)
         }
-        // Personalized ANC: off is a plain switch write, on runs HeyMelody's test flow (PROTOCOL.md §20).
+        // Personalized ANC: off is a plain switch write, on runs HeyMelody's test flow (OPPO-PROTOCOL.md §20).
         if (RowRules.PERSONAL_ANC in rows) {
             val id = Feature.PERSONAL_NOISE
             val sw = SettingRowFactory.buildSwitch(this, manager?.featureStates?.get(id) == 1)
@@ -200,7 +201,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             R.string.row_vocal_title, R.string.row_vocal_sub)
         syncSwitch(RowRules.GAME_SOUND, Feature.GAME_SOUND, R.drawable.ic_low_latency,
             R.string.row_game_sound_title, R.string.row_game_sound_sub)
-        // Which effect it applies: `0x0423 <type> 01`, HeyMelody's radio list (PROTOCOL.md §18).
+        // Which effect it applies: `0x0423 <type> 01`, HeyMelody's radio list (OPPO-PROTOCOL.md §18).
         if (RowRules.GAME_SOUND_TYPE in rows) {
             card.addView(SettingRowFactory.buildDivider(this))
             val row = SettingRowFactory.build(this, R.drawable.ic_low_latency, R.string.game_sound_type_title,
@@ -209,7 +210,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             paintGameSound()
             card.addView(row)
         }
-        // Game equalizer: the switch, and the Usage access it needs to see which app is open (PROTOCOL.md §18).
+        // Game equalizer: the switch, and the Usage access it needs to see which app is open (OPPO-PROTOCOL.md §18).
         if (RowRules.GAME_EQ in rows) {
             syncSwitch(RowRules.GAME_EQ, Feature.GAME_EQ, R.drawable.ic_low_latency,
                 R.string.row_game_eq_title, R.string.row_game_eq_sub)
@@ -267,7 +268,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             R.string.row_long_press_volume_title, R.string.row_long_press_volume_sub)
         syncSwitch(RowRules.HEAD_GESTURE, Feature.HEAD_MOTION, R.drawable.ic_gesture,
             R.string.row_head_motion_title, R.string.row_head_motion_sub)
-        // Which gesture answers: `0x0431 <type>`, HeyMelody's nod / shake choice (PROTOCOL.md §18).
+        // Which gesture answers: `0x0431 <type>`, HeyMelody's nod / shake choice (OPPO-PROTOCOL.md §18).
         if (RowRules.HEAD_GESTURE_TYPE in rows) {
             card.addView(SettingRowFactory.buildDivider(this))
             val row = SettingRowFactory.build(this, R.drawable.ic_gesture, R.string.head_motion_type_title,
@@ -292,14 +293,14 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     /** One tap on a feature switch: the buds' own report moves the switch. */
     private fun requestFeature(id: Int, on: Boolean) = manager?.setFeature(id, on)
 
-    /** The engine applies a tap: the row says "Applying…" and its switch stays still. */
+    /** The engine applies a tap: its switch stays still, and a slow write says "Applying…" ([SettingRowFactory.applying]). */
     override fun onSettingBusy(key: Int, on: Boolean) {
         wearSheet?.onSettingBusy(key, on)
         val sw = featureSwitches[key] ?: return
         val sub = featureRows[key]?.findViewWithTag<TextView>(SettingRowFactory.SUBTITLE_TAG)
+        sub?.let { SettingRowFactory.applying(it, on) }
         if (on) {
             sw.isEnabled = false
-            sub?.setText(R.string.feature_applying)
             return
         }
         sw.isEnabled = true
@@ -325,6 +326,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         val m = manager ?: return
         BottomSheetDialog(this)
             .title(getString(R.string.head_motion_type_title))
+            .message(getString(R.string.head_motion_sheet_body))
             .items(listOf(0, 1).map { t ->
                 BottomSheetDialog.Item(headMotionLabel(t), t == m.headMotionType) {
                     m.setHeadMotionType(t)
@@ -352,6 +354,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         val types = (listOf(0) + m.gameSoundTypes.ifEmpty { listOf(3) }).distinct().filter { gameSoundLabel(it) != null }
         BottomSheetDialog(this)
             .title(getString(R.string.game_sound_type_title))
+            .message(getString(R.string.game_sound_sheet_body))
             .items(types.map { t ->
                 BottomSheetDialog.Item(gameSoundLabel(t)!!, t == m.gameSoundType) {
                     m.setGameSoundType(t)
@@ -399,7 +402,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
 
     /**
      * Tap sensitivity 1..5 (`0x042D`, read `0x0133`), where HeyMelody's model list has `tapLevelSetting`;
-     * the warning shows below the buds' default, as in HeyMelody (PROTOCOL.md §18).
+     * the warning shows below the buds' default, as in HeyMelody (OPPO-PROTOCOL.md §18).
      */
     private fun tapSensitivity(root: LinearLayout) {
         val dp = { v: Float -> ThemeRes.dp(this, v) }
@@ -448,6 +451,7 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     override fun onStop() {
         super.onStop()
         manager?.removeListener(this)
+        personalNoise.stop()
         if (bound) unbindService(connection)
         bound = false
         manager = null

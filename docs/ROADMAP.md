@@ -1,6 +1,6 @@
 # QuickBuds — Roadmap
 
-The parked and unverified work. Finished work leaves this file. Protocol findings go in [PROTOCOL.md](./PROTOCOL.md).
+The parked and unverified work. Finished work leaves this file. Protocol findings go in [OPPO-PROTOCOL.md](./OPPO-PROTOCOL.md).
 
 **The north star is parity with HeyMelody.** Our own improvements come next, other models after that.
 
@@ -11,7 +11,7 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
   ([PACKET-CAPTURE.md](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature)).
 - **Protocol: merge each verified finding into the one layer.** The layer is `protocol/`. Build a facts ledger. It lists
   every command, push and feature against every model, with the gaps marked. Then add each verified fact to the layer and
-  to `docs/PROTOCOL.md`.
+  to `docs/OPPO-PROTOCOL.md`.
 - **Desktop (Tauri):** test the app on Windows.
 - **Captures wanted:**
   - Buds push `0x050E` and answer `0x012C` (realme Air6, Air7 Pro and Air8): the layouts are unknown, so QuickBuds does
@@ -35,12 +35,8 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 
 ## Parked
 
-- **Other brands**, in this order. Start after about 100 models (80% of the list) are confirmed. Each brand is a
-  separate protocol and needs snoop logs and the earbuds in hand.
-  1. Nothing.
-  2. Google.
-  3. Xiaomi, Samsung, Sony, Huawei and other brands. They need research first.
-  4. Anker (Soundcore, issue #32).
+- **Other brands:** the order and the sources are in [BRANDS-PLANS.md](./BRANDS-PLANS.md). Soundcore (issue #32) is first: all
+  40 OpenSCQ30 earbuds and headphones work on Android. Next: Soundcore in the desktop app, and a HearID hearing test.
 - **Generic fallback (issue #22):** battery and connection state from Fast Pair and the standard battery service, for
   earbuds that QuickBuds does not know. Experimental, after the other brands.
   The Fast Pair Message Stream reader exists: it gives the battery when another app holds the earbuds (issue #18).

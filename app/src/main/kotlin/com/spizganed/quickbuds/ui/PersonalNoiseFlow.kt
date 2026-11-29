@@ -9,7 +9,7 @@ import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.widget.WidgetStateStore
 
 /**
- * Turning personalized noise cancellation on, in HeyMelody's order (`[VENDOR]`, PROTOCOL.md §20):
+ * Turning personalized noise cancellation on, in HeyMelody's order (`[VENDOR]`, OPPO-PROTOCOL.md §20):
  * both buds worn, then the stored result is offered if the buds hold one, else the ear canal test
  * (`0x0412 01`, a result within 15 s, closing the sheet cancels it). The buds switch `0x0C` on
  * themselves; [onApplied] re-reads it.
@@ -40,7 +40,18 @@ class PersonalNoiseFlow(
         }
         asking = true
         queryStored()
+        handler.removeCallbacks(noReply)
         handler.postDelayed(noReply, 5_000)   // HeyMelody waits 5 s for the answer
+    }
+
+    /**
+     * The screen stops: its listener goes, so no answer reaches the flow. Drop the waits and close the sheet
+     * (that cancels a running test). A late wait must not open a sheet on a closed screen.
+     */
+    fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        asking = false
+        sheet?.close()
     }
 
     fun stored(stored: Boolean) {

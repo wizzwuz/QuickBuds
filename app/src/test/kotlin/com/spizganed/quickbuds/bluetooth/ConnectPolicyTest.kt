@@ -47,5 +47,14 @@ class ConnectPolicyTest {
         val offered = listOf("0000110b-0000-1000-8000-00805f9b34fb", "00001101-0000-1000-8000-00805f9b34fb")
         assertEquals(vendorFirst + OpoProtocol.SPP_UUID_PLAIN, ConnectPolicy.connectUuids(offered))
     }
-}
 
+    @Test fun soundcoreBudsAreFoundByTheirServiceOrName() {
+        val sc = "0cf12d31-fac3-4553-bd80-d6832e7abcde"
+        assertEquals(ConnectPolicy.Brand.SOUNDCORE, ConnectPolicy.brand(listOf(sc), "Liberty 5"))
+        assertEquals(ConnectPolicy.Brand.SOUNDCORE, ConnectPolicy.brand(emptyList(), "soundcore Space A40"))
+        assertEquals(ConnectPolicy.Brand.OPPO, ConnectPolicy.brand(listOf(OpoProtocol.SPP_UUID_PRIMARY), "OnePlus Buds 4"))
+        // The vendor service only: these buds give no state on plain SPP.
+        assertEquals(listOf(sc.uppercase()), ConnectPolicy.soundcoreUuids(listOf(sc, OpoProtocol.SPP_UUID_PLAIN)))
+        assertEquals(listOf(OpoProtocol.SPP_UUID_PLAIN), ConnectPolicy.soundcoreUuids(listOf(OpoProtocol.SPP_UUID_PLAIN)))
+    }
+}

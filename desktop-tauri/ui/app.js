@@ -49,6 +49,7 @@ const I={
   chat:'<path d="M5,5h14a2,2 0,0 1,2,2v8a2,2 0,0 1,-2,2H11l-5,4v-4H5a2,2 0,0 1,-2,-2V7a2,2 0,0 1,2,-2z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
   min:'<path d="M6 12h12" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
   max:'<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="none" stroke="#fff" stroke-width="1.6"/>',
+  tray:'<path d="M3,5h18v14H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M13,12h5v4h-5z" fill="#fff"/>',
   x:'<path d="M7 7l10 10M17 7 7 17" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'
 };
 const BIG={
@@ -284,7 +285,7 @@ function ring(g,pct,label,sub){const none=pct==null;if(none)pct=0;const len=213.
 function segm(key,items,extra=''){return `<div class="seg ${extra}" data-seg="${key}" role="radiogroup" style="--n:${items.length}"><span class="ind"></span>${items.map(([i,l],n)=>`<button class="cell press" role="radio" data-act="pick" data-k="${key}" data-v="${n}">${i?ic(i):''}${l}</button>`).join('')}</div>`;}
 const ancCard=()=>`<div class="card">${segm('anc',[['off',$t('anc_seg_off')],['anc',$t('anc_seg_anc')],['adaptive',$t('anc_seg_adapt')],['transp',$t('anc_seg_trans')]],'big')}${segm('level',[['low',$t('anc_mode_low')],['anc',$t('anc_mode_medium')],['high',$t('anc_mode_high')],['smart',$t('anc_mode_smart')]],'lvls big')}</div>`;
 const LBL={};
-const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
+const lbl=k=>({ll:$t('row_game_title'),hq:$t('row_hires_title'),sp:$t('row_spatial_title'),hp:$t('row_golden_title'),auto:$t('theme_auto'),dual:$t('dual_title'),wear:$t('wear_firmware_title'),svc:$t('desktop_autostart_title','Start with your computer'),hide:$t('settings_clear_battery_title'),devtools:$t('settings_devtools_title'),count:$t('settings_ping_title'),upd:$t('update_auto_title'),beta:$t('update_beta_title'),bass:$t('eq_basswave'),wind:$t('row_wind_noise_title'),fblog:$t('problem_log_title')})[k]||k;
 const sw=k=>`<button class="sw" role="switch" data-act="toggle" data-k="${k}" aria-label="${lbl(k)}"></button>`;
 const swRow=(i,t,s,k)=>`<div class="row">${i?ic(i):''}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${sw(k)}</div>`;
 const navRow=(i,t,s,act)=>`<button class="row press" ${act}>${ic(i)}<div class="txt"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${ic('chev','ch')}</button>`;
@@ -330,7 +331,7 @@ function buildWindow(){
     <div class="cols">
       <div class="col"><div class="lbl">${$t('earbuds_section_sounds')}</div><div class="group">${swRow('bolt',$t('row_game_title'),'','ll')}${swRow('hires',$t('row_hires_title'),'','hq')}${swRow('spatial',$t('row_spatial_title'),'','sp')}${swRow('anc',$t('row_wind_noise_title'),'','wind')}${swRow('hearing',$t('row_golden_title'),'','hp')}</div></div>
       <div class="col"><div class="lbl">${$t('earbuds_section_features')}</div><div class="group">${swRow('devices',$t('row_dual_title'),'','dual')}${swRow('earbud',$t('wear_firmware_title'),'','wear')}${swRow('eq',$t('eq_basswave'),'','bass')}
-        <button class="row press" data-act="page" data-v="eq">${ic('eq')}<div class="txt"><div class="t">${$t('row_eq_title')}</div></div><span class="v" data-eqname></span>${ic('chev','ch')}</button></div></div>
+        <button class="row press" data-act="page" data-v="eq">${ic('eq')}<div class="txt"><div class="t">${$t('row_eq_title')}</div><div class="s">${$t('row_eq_sub')}</div></div><span class="v" data-eqname></span>${ic('chev','ch')}</button></div></div>
     </div>
   </section>
 
@@ -346,7 +347,7 @@ function buildWindow(){
       <div class="col"><div class="lbl">${$t('eq_recommended')}</div><div class="group" id="eqRec"></div></div>
       <div class="col"><div class="lbl">${$t('eq_custom')}</div><div class="group" id="eqCus"></div></div>
     </div>
-    <div class="group"><div class="row">${ic('eq')}<div class="txt"><div class="t">${$t('eq_basswave')}</div></div><input class="range short" id="bassR" type="range" min="0" max="3" step="1" aria-label="${$t('eq_basswave')}"><span class="v" id="bassV" style="width:20px;text-align:right">+2</span>${sw('bass')}</div>
+    <div class="group"><div class="row">${ic('eq')}<div class="txt"><div class="t">${$t('eq_basswave')}</div><div class="s">${$t('eq_basswave_sub')}</div></div><input class="range short" id="bassR" type="range" min="0" max="3" step="1" aria-label="${$t('eq_basswave')}"><span class="v" id="bassV" style="width:20px;text-align:right">+2</span>${sw('bass')}</div>
       <div id="bassBands" hidden>${['eq_bass_low','eq_bass_mid','eq_bass_high'].map((k,i)=>`<div class="row"><div class="txt"><div class="t">${$t(k)}</div></div><input class="range short" id="bassB${i+1}" type="range" min="-5" max="5" step="1" value="0" aria-label="${$t(k)}"><span class="v" style="width:20px;text-align:right">0</span></div>`).join('')}</div></div>
   </section>
 
@@ -370,7 +371,7 @@ function buildWindow(){
     <div class="ph"><h2>${$t('earbuds_title')}</h2><span class="s" style="margin:0">${$t('model_title')}</span><button class="sel press pick" data-act="model" style="width:250px"><span data-modelfull>Automatic</span></button></div>
     <div class="tiles" id="earTiles">
       <div class="card tile" id="tileFind">${ic('find')}<div class="txt"><div class="t">${$t('row_find_title')}</div><div class="s">${$t('row_find_sub')}</div></div><button class="btn pri press" data-act="find">${$t('find_play')}</button></div>
-      <div class="card tile" id="tileFit">${ic('earbud')}<div class="txt"><div class="t">${$t('fit_title')}</div></div><button class="btn pri press" data-act="fit">${$t('test_start')}</button></div>
+      <div class="card tile" id="tileFit">${ic('earbud')}<div class="txt"><div class="t">${$t('fit_title')}</div><div class="s">${$t('fit_sub')}</div></div><button class="btn pri press" data-act="fit">${$t('test_start')}</button></div>
     </div>
     <div class="stack">
       <div id="earSnd"><div class="lbl">${$t('earbuds_section_sounds')}</div><div class="group">
@@ -428,6 +429,7 @@ function buildWindow(){
     <div class="group">
       <div class="row">${ic('language')}<div class="txt"><div class="t">${$t('settings_language_title')}</div></div><button class="sel press pick" data-act="langdlg" id="langBtn" style="width:200px">${$t('language_system')}</button></div>
       ${swRow('power',$t('desktop_autostart_title','Start with your computer'),$t('desktop_autostart_sub','Opens in the tray when you sign in'),'svc')}
+      <div class="row">${ic('tray')}<div class="txt"><div class="t">${$t('panel_corner_title')}</div><div class="s">${$t('panel_corner_sub')}</div></div><button class="sel press pick" data-act="cornerdlg" id="cornerBtn" style="width:200px">${$t('panel_corner_auto')}</button></div>
       ${swRow('anc',$t('settings_anc_pick_title'),$t('settings_anc_pick_sub'),'ancPick')}
       ${swRow('battery',$t('settings_clear_battery_title'),$t('settings_clear_battery_sub'),'hide')}
       ${swRow('dev',$t('settings_devtools_title'),$t('desktop_devtools_sub','Show Dev tools in the menu on the left'),'devtools')}
@@ -440,7 +442,7 @@ function buildWindow(){
     <div class="ph"><h2>${$t('update_title')}</h2></div>
     <div class="card pad updc"><div class="updv"><div><div class="s">${$t('update_installed')}</div><div class="pct" id="updInst">–</div></div><div><div class="s">${$t('update_latest')}</div><div class="pct" id="updLatest">–</div></div></div>
       <div class="s" id="updStatus"></div><div class="updact"><button class="btn pri press" id="updBtn" data-act="updgo">${$t('update_check')}</button><div class="prog" id="updProg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div></div>
-    <div class="group"><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_auto_title')}</div><div class="s">${$t('update_auto_sub')}</div></div>${sw('upd')}</div></div>
+    <div class="group"><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_auto_title')}</div><div class="s">${$t('update_auto_sub')}</div></div>${sw('upd')}</div><div class="row">${ic('update')}<div class="txt"><div class="t">${$t('update_beta_title')}</div><div class="s">${$t('update_beta_sub')}</div></div>${sw('beta')}</div></div>
     <div class="lbl">${$t('update_notes')}</div>
     <div class="card pad prose" id="updNotes">${$t('update_no_notes')}</div>
   </section>
@@ -454,7 +456,7 @@ function buildWindow(){
       <div class="col"><div class="lbl">${$t('about_license_title')}</div><div class="card pad prose" style="flex:1">${$t('about_license_body')}</div></div>
       <div class="col"><div class="lbl">${$t('about_privacy_title')}</div><div class="card pad prose" style="flex:1">${$t('about_privacy_body')}</div></div>
     </div>
-    <div class="group"><div class="row">${ic('info')}<div class="txt"><div class="t">${$t('about_privacy_reset')}</div><div class="s">${$t('about_privacy_reply')}</div></div><button class="btn press" data-act="resetid">${$t('about_privacy_reset')}</button></div></div>
+    <div class="group"><div class="row">${ic('info')}<div class="txt"><div class="t">${$t('about_privacy_reset')}</div><div class="s">${$t('about_privacy_reset_sub')}</div></div><button class="btn press" data-act="resetid">${$t('about_privacy_reset')}</button></div></div>
   </section>
   </main>
   <div class="toast" role="status" aria-live="polite"></div>`;
@@ -776,6 +778,7 @@ document.addEventListener('click',ev=>{
   if(a==='fwinfo'){infoDialog($t('firmware_dialog_title'),$t('firmware_dialog_body'));return;}
   if(a==='model'){window.QBLIVE&&QBLIVE.models?QBLIVE.modelDialog():modelDialog();return;}
   if(a==='langdlg'){window.QBLIVE&&QBLIVE.langDialog?QBLIVE.langDialog():langPick();return;}
+  if(a==='cornerdlg'){window.QBLIVE&&QBLIVE.cornerDialog&&QBLIVE.cornerDialog();return;}
   if(a==='gpick'){const i=+v,side=b.dataset.side,g=GROWS[i];pickDialog(`${g[1]} · ${side==='L'?'left':'right'} earbud`,g[2].map(x=>[x,ACTS[x]]),S.gest[side][i],x=>{S.gest[side][i]=x;save();renderGestures();pixelize(document.getElementById('gt'));toast(`${g[1]} on the ${side==='L'?'left':'right'} earbud: ${ACTS[x]}.`);});return;}
   if(a==='devreconnect'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});QBLIVE.send({t:'connect'});return;}
   if(a==='devdisc'&&window.QBLIVE){QBLIVE.send({t:'disconnect'});return;}
@@ -789,7 +792,7 @@ document.addEventListener('click',ev=>{
     if(a==='tprev'){QBLIVE.testPreview();return;}
     if(a==='tsend'){QBLIVE.send({t:'test_send'});return;}
     if(a==='url'){window.__TAURI__.core.invoke('open_url',{url:v});return;}
-    if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset'));return;}
+    if(a==='resetid'){window.__TAURI__.core.invoke('reset_install_id');toast($t('about_privacy_reset_done'));return;}
   }
   if(a==='conn'){if(window.QBLIVE)QBLIVE.toggleConn();return;}
   if(a==='openwin'){setView('window');return;}
@@ -1036,7 +1039,7 @@ if(window.__TAURI__){
     document.querySelectorAll('#win .sw[data-k="dual"]').forEach(e=>{const r=e.closest('.row');if(!r)return;const t=r.querySelector('.t'),u=r.querySelector('.s');
       if(t)t.textContent=$t(tri?'row_triple_title':r.closest('#dualW')?'dual_title':'row_dual_title');if(u)u.textContent=$t(tri?'triple_switch_sub':'dual_switch_sub');});
     box.innerHTML=(d.devices.length?'':`<div class="devempty">${ic('devices')}<div class="s">${esc($t('desktop_dual_empty'))}</div></div>`)+d.devices.map((v,i)=>`<${v.can?'button':'div'} class="dev${v.can?' press':''}" ${v.can?`data-act="devtoggle" data-i="${i}"`:''}><span class="dd" style="${v.connected?'':'background:var(--text2)'}"></span><div class="txt"><div class="t">${esc(v.name)}</div><div class="s">${esc(v.state)}</div></div>${v.can?`<span class="v">${esc(v.action)}</span>`:''}</${v.can?'button':'div'}>`).join('')
-      +(d.manages?`<button class="dev add press" data-act="devadd">${ic('plus')}<div class="txt"><div class="t">${esc($t('dual_add_title'))}</div></div>${ic('chev','ch')}</button>`:'')
+      +(d.manages?`<button class="dev add press" data-act="devadd">${ic('plus')}<div class="txt"><div class="t">${esc($t('dual_add_title'))}</div><div class="s">${esc($t('dual_add_sub'))}</div></div>${ic('chev','ch')}</button>`:'')
       +(d.hasPreferred?`<button class="dev press" data-act="devpref">${ic('devices')}<div class="txt"><div class="t">${esc($t('dual_preferred'))}</div><div class="s">${esc(d.preferred)}</div></div>${ic('chev','ch')}</button>`:'');
     pixelize(box);}
   QBLIVE.devAsk=function(i){const v=this.dual.devices[i];if(v)confirmDialog(v.name,v.ask,v.action,()=>send({t:'dev_toggle',i}));};
@@ -1144,9 +1147,11 @@ if(window.__TAURI__){
 
   // ---- app settings, update, feedback, test, about ----
   let AS=null;   // get_settings
+  const CORNERS=()=>['panel_corner_auto','panel_corner_tl','panel_corner_tr','panel_corner_bl','panel_corner_br'].map((k,i)=>[i,$t(k)]);
   const loadSettings=()=>T.core.invoke('get_settings').then(st=>{AS=st;
-    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.svc=st.autostart;S.lang=st.language;
+    S.ancPick=st.anc_pick_first;S.count=st.usage_ping;S.hide=st.clear_battery;S.devtools=st.dev_tools_button;S.upd=st.update_auto;S.beta=st.update_beta;S.svc=st.autostart;S.lang=st.language;
     const iv=byId('updInst');if(iv)iv.textContent=st.version;
+    const cb=byId('cornerBtn');if(cb)cb.textContent=CORNERS()[st.panel_corner||0][1];
     const ab=byId('aboutVer');if(ab)ab.textContent=$t('about_version').replace('%1$s',st.version);
     const rp=byId('replyBox');if(rp){rp.hidden=!st.reply;if(st.reply)rp.querySelector('.prose').textContent=st.reply;}
     apply();});
@@ -1162,8 +1167,9 @@ if(window.__TAURI__){
     dialog(`<h3>${esc(c.title)}</h3><div class="s" style="text-align:center;margin:0;white-space:pre-line">${esc(c.body)}</div><div class="acts two"><button class="btn press" data-close>${esc(c.later)}</button><button class="btn pri press" id="spOk">${esc(c.action)}</button></div><div class="acts"><button class="btn press" id="spNever">${esc(c.never)}</button></div>`,
       (d,close)=>{d.querySelector('#spOk').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});T.core.invoke('open_url',{url:c.url});close();});
         d.querySelector('#spNever').addEventListener('click',()=>{T.core.invoke('support_off',{card:c.card});close();});});});
-  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto'};
-  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on});if(k==='svc')T.core.invoke('set_autostart',{on});};
+  const SETKEY={ancPick:'anc_pick_first',count:'usage_ping',hide:'clear_battery',devtools:'dev_tools_button',upd:'update_auto',beta:'update_beta'};
+  QBLIVE.setting=(k,on)=>{if(SETKEY[k])T.core.invoke('set_setting',{key:SETKEY[k],value:on}).then(()=>{if(k==='beta'&&!upd.dl)updCheck();});if(k==='svc')T.core.invoke('set_autostart',{on});};
+  QBLIVE.cornerDialog=()=>pickDialog($t('panel_corner_title'),CORNERS(),AS?AS.panel_corner:0,v=>T.core.invoke('set_panel_corner',{index:+v}).then(loadSettings));
   QBLIVE.langDialog=()=>pickDialog($t('settings_language_title'),LANGS.map((l,i)=>[i,i===0?$t('language_system'):l]),AS?AS.language:0,v=>T.core.invoke('set_language',{index:+v}),'scroll');
   QBLIVE.issuesDialog=function(){const list=(this.ex&&this.ex.issues)||[];
     dialog(`<h3>${esc($t('settings_issues_title'))}</h3>${list.length?`<div class="group">${list.map(i=>`<div class="row" style="align-items:flex-start;padding-block:12px">${ic('warn')}<div class="txt"><div class="t">${esc(i.title)}</div><div class="s">${esc(i.body)}</div></div></div>`).join('')}</div>`:`<div class="s" style="text-align:center;margin:0">${esc($t('issues_none'))}</div>`}<div class="acts"><button class="btn press" data-close>${esc($t('dialog_close'))}</button></div>`);};
@@ -1243,8 +1249,6 @@ if(window.__TAURI__){
     lastRead=Date.now();QBLIVE.send({t:'status_read'});});
 }
 });
-})();
-
 /* ===== native window (Tauri): own title bar buttons, drag area, rounded corners ===== */
 (window.__READY||Promise.resolve()).then(()=>{
 if(document.documentElement.classList.contains('native')&&window.__TAURI__){
@@ -1270,6 +1274,7 @@ if(document.documentElement.classList.contains('native')&&window.__TAURI__){
 }
 
 });
+})();
 /* F2 shows the real frame rate of this window. */
 document.addEventListener('keydown',e=>{if(e.key!=='F2')return;
   let el=document.getElementById('fps');if(el){el.remove();return;}

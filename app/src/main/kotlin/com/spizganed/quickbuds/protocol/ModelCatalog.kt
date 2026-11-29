@@ -6,7 +6,7 @@ import org.json.JSONObject
 
 /**
  * Which model the connected buds are, from HeyMelody's own list (`assets/models.json`,
- * PROTOCOL.md §6). `[VENDOR]`: the entries whose
+ * OPPO-PROTOCOL.md §6). `[VENDOR]`: the entries whose
  * name equals the Bluetooth name and those whose id equals the product id; one in both wins, then
  * the first name match, then the first id match. A model picked by hand overrides all of it.
  */
@@ -37,6 +37,19 @@ object ModelCatalog {
         cache = list
         return list
     }
+
+    /** The Soundcore models (`soundcore` in models.json): id and name. The Soundcore driver in `core/` drives them. */
+    fun soundcore(context: Context): List<Pair<String, String>> = runCatching {
+        val a = JSONObject(context.assets.open("models.json").bufferedReader().use { it.readText() }).getJSONArray("soundcore")
+        (0 until a.length()).map { a.getJSONObject(it).let { m -> m.getString("id") to m.getString("name") } }
+    }.getOrDefault(emptyList())
+
+    /** The connected model as reports and the model test name it (id, name): the OPPO model, else the Soundcore one. */
+    fun reportModel(context: Context): Pair<String, String>? = current(context)?.let { it.id to it.name }
+        ?: Soundcore.state(context)?.let { s -> s.optString("model").takeIf { it.isNotEmpty() }?.let { it to s.optString("name") } }
+
+    /** Every model name a report can carry: the report Worker accepts the same list. */
+    fun reportNames(context: Context): List<String> = all(context).map { it.name } + soundcore(context).map { it.second }
 
     /** The high-quality codecs, best first, with the names the UI shows. */
     private val HIRES_CODECS = listOf(
@@ -82,7 +95,7 @@ object ModelCatalog {
     }
 
     fun find(models: List<Model>, id: String?, name: String?): Model? {
-        // HeyMelody's order (PROTOCOL.md §6): name and id, then name (some buds reuse another model's id,
+        // HeyMelody's order (OPPO-PROTOCOL.md §6): name and id, then name (some buds reuse another model's id,
         // issue #5), then id (a renamed device).
         val byId = { m: Model -> id != null && m.id.equals(id, ignoreCase = true) }
         val byName = { m: Model -> name != null && m.name == name }
@@ -118,7 +131,8 @@ object ModelCatalog {
     fun tripleDevice(context: Context): Boolean = profile(context).tripleDevice
 
     /** The manual pick if there is one, else [detected]. */
-    fun current(context: Context): Model? =
+    /** The connected OPPO, OnePlus or realme model. None on a Soundcore link: [Soundcore] has that state. */
+    fun current(context: Context): Model? = if (Soundcore.active(context)) null else
         manual(context)?.let { id -> all(context).firstOrNull { it.id == id } } ?: detected(context)
 
     /**

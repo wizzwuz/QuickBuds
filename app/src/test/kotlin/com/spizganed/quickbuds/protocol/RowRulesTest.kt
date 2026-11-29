@@ -14,7 +14,7 @@ import java.io.File
 class RowRulesTest {
 
     private val fixtures: List<JSONObject> by lazy {
-        // Shared with the desktop test (desktop-tauri/src/row_rules.rs).
+        // Shared with the desktop test (core/src/oppo/row_rules.rs).
         val text = File("../testdata/row_fixtures.json").readText()
         val a = JSONObject(text).getJSONArray("fixtures")
         (0 until a.length()).map { a.getJSONObject(it) }
@@ -215,5 +215,17 @@ class RowRulesTest {
         val reply = mapOf(Feature.GAME_EQ to 1)
         assertFalse(RowRules.GAME_EQ in RowRules.rows(null, reply, emptySet()))
         assertTrue(RowRules.GAME_EQ in RowRules.rows(null, reply, setOf(OpoProtocol.CMD_GAME_EQ_STATE)))
+    }
+
+    @Test
+    fun aFirmwareGateHidesTheWindRowOnOldFirmware() {
+        // Report 225: realme Buds Wireless 3 on 1.1.0.65 answers 1A=0; realme Link shows wind from 1.1.0.100.
+        val m = JSONObject("""{"windMode":1,"windFirmware":"1.1.0.100"}""")
+        val reply = mapOf(Feature.WIND_NOISE to 0)
+        assertFalse(RowRules.WIND in RowRules.rows(m, reply, emptySet(), firmware = "1.1.0.65"))
+        assertFalse(RowRules.WIND in RowRules.rows(m, reply, emptySet()))
+        assertTrue(RowRules.WIND in RowRules.rows(m, reply, emptySet(), firmware = "1.1.0.100"))
+        assertTrue(RowRules.WIND in RowRules.rows(m, reply, emptySet(), firmware = "1.2.0.1"))
+        assertTrue(RowRules.WIND in RowRules.rows(JSONObject("""{"windMode":1}"""), reply, emptySet()))
     }
 }

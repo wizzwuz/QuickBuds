@@ -97,7 +97,7 @@
     <string name="earbuds_section_about">About earbuds</string>
     <string name="row_firmware_title">Firmware version</string>
     <string name="firmware_dialog_title">Firmware updates</string>
-    <string name="firmware_dialog_body">QuickBuds does not update the earbuds\' firmware: a failed update can leave them unusable. Update them from HeyMelody.</string>
+    <string name="firmware_dialog_body">QuickBuds does not update the earbuds\' firmware: a failed update can leave them unusable. Update them from the official app of your earbuds.</string>
     <string name="settings_title">Settings</string>
     <string name="row_wear_title">Wear detection</string>
     <string name="row_wear_sub">Pause when you take the earbuds out</string>
@@ -247,6 +247,9 @@
     <string name="update_permission_action">Open settings</string>
     <string name="update_auto_title">Check for updates</string>
     <string name="update_auto_sub">Every 6 hours, and when the app opens</string>
+    <!-- Dev tools: English only by design. -->
+    <string name="update_beta_title">Beta versions</string>
+    <string name="update_beta_sub">Test versions before the stable release. Turn off to go back with the next stable release.</string>
     <string name="update_found_title">QuickBuds %1$s is available</string>
     <string name="update_found_body">You have %1$s. Download it now?</string>
     <string name="update_found_view">View</string>
@@ -279,7 +282,7 @@
 
     <!--
       On-call gestures (btn 0x06). Shared between both buds, so this section has no
-      Left/Right selector unlike the rest of the screen — see PROTOCOL.md §15.
+      Left/Right selector unlike the rest of the screen — see OPPO-PROTOCOL.md §15.
     -->
     <string name="gesture_on_call_double_tap">Double tap</string>
     <string name="gesture_on_call_long_hold">Long hold</string>
@@ -334,7 +337,7 @@
       bytes are now measured (see GestureAction) and a change IS written to the buds.
       UPDATED 2026-09-22: the second sentence used to say the buds alone decide which
       modes the hold's ANC cycle contains. That was true only because the mask write
-      was not wired yet — it now is (see GestureAction.holdMaskBit, PROTOCOL.md §14), so
+      was not wired yet — it now is (see GestureAction.holdMaskBit, OPPO-PROTOCOL.md §14), so
       the sentence would be a lie again if left as it was.
     -->
     <string name="gesture_write_note">Changes are sent to the earbuds, then read back to confirm.</string>
@@ -355,7 +358,36 @@
     <string name="theme_title">Themes, colors &amp; styles</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_general">General</string>
+    <string name="settings_language_sub">App language</string>
     <string name="settings_app">App</string>
+    <string name="theme_row_desc">How the app looks</string>
+    <string name="language_row_desc">The language of the app</string>
+    <string name="update_row_desc">Check for and install new versions</string>
+    <string name="hires_sheet_body">The phone must play the codec too</string>
+    <string name="spatial_sheet_body">Fixed: the sound moves with your head. Head tracking: the sound stays in place when you turn your head</string>
+    <string name="head_motion_sheet_body">The other movement declines the call</string>
+    <string name="game_sound_sheet_body">Sound tuned for this type of game</string>
+    <string name="glass_bg_sheet_body">The colors behind the glass panels</string>
+    <string name="about_privacy_reset_sub">The next daily count counts as a new install. Replies to your old reports no longer reach you</string>
+    <string name="about_privacy_reset_done">A new install ID is set</string>
+    <string name="widget_placed_sub">Buttons and look of this widget</string>
+    <string name="setup_theme_sub">Every style, color and theme</string>
+    <string name="setup_pair_sub">Pair new earbuds there, then come back</string>
+    <string name="dual_add_sub">Pair another phone or computer with the earbuds</string>
+    <string name="theme_accent_row_sub">The color of switches, rings and highlights</string>
+    <string name="panel_corner_title">Panel corner</string>
+    <string name="panel_corner_sub">Where the tray panel opens. Automatic: in the corner nearest the tray icon</string>
+    <string name="panel_corner_auto">Automatic</string>
+    <string name="panel_corner_tl">Top left</string>
+    <string name="panel_corner_tr">Top right</string>
+    <string name="panel_corner_bl">Bottom left</string>
+    <string name="panel_corner_br">Bottom right</string>
+    <string name="settings_behavior">Behavior</string>
+    <string name="settings_notif_widgets">Notifications and widgets</string>
+    <string name="settings_help">Help and feedback</string>
+    <string name="settings_notif_sub">Battery notification, status chip and buttons</string>
+    <string name="settings_widgets_sub">Home screen widgets and Quick Settings tiles</string>
+    <string name="settings_setup_sub">Permissions and first steps</string>
     <string name="settings_layout_title">Home layout</string>
     <string name="settings_layout_sub">Reorder and hide rows</string>
     <string name="layout_title">Edit layout</string>
@@ -376,6 +408,8 @@
     <string name="settings_live_chip_sub">Shows the levels of the buds you wear in the status bar. Needs Android 16. Off: battery rings in the notification</string>
     <string name="settings_lock_notif_title">Lock the notification</string>
     <string name="settings_lock_notif_sub">The notification cannot be swiped away. Off: it can be swiped away</string>
+    <string name="settings_short_buttons_title">Short button labels</string>
+    <string name="settings_short_buttons_sub">Buttons show only the name. A dot marks the one that is on. Off: full labels</string>
     <string name="settings_background_title">Background service</string>
     <string name="settings_background_sub">Stay connected with the app closed</string>
     <string name="settings_background_warn_title">Turn off the background service?</string>
@@ -386,7 +420,7 @@
     <string name="settings_update_sub">Installed %1$s</string>
     <string name="settings_about_title">About</string>
     <string name="settings_about_sub">Version, licenses, GitHub</string>
-    <string name="about_tagline">Control OnePlus, OPPO and realme earbuds directly over Bluetooth. An alternative to HeyMelody and realme Link.</string>
+    <string name="about_tagline">Control OnePlus, OPPO, realme and Soundcore earbuds directly over Bluetooth. An alternative to HeyMelody and realme Link.</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_kofi" translatable="false">Ko-fi</string>
     <string name="about_kofi_desc">Support on Ko-fi</string>
@@ -473,7 +507,6 @@
     <string name="widget_battery_name">QuickBuds battery</string>
     <string name="widget_strip_name">QuickBuds battery strip</string>
     <string name="settings_language_title">Language</string>
-    <string name="settings_language_sub">App language</string>
     <string name="language_system">System default</string>
 
     <!-- Model list (ModelActivity) -->
@@ -485,7 +518,9 @@
     <string name="model_auto">Automatic</string>
     <string name="model_detected">Detected: %1$s</string>
     <string name="model_not_detected">Not detected yet</string>
-    <string name="no_buds_paired">No paired OPPO, OnePlus or realme buds found. Pair them in Bluetooth settings first.</string>
+    <string name="model_soundcore_auto">QuickBuds finds the Soundcore model by itself.</string>
+    <string name="model_brand_soundcore" translatable="false">Soundcore</string>
+    <string name="no_buds_paired">No paired OPPO, OnePlus, realme or Soundcore buds found. Pair them in Bluetooth settings first.</string>
     <!-- Hearing profile (HeyMelody's "Golden Sound", renamed: not our trademark) and the earbud fit test ([VENDOR] wording where HeyMelody has it) -->
     <string name="row_golden_title">Hearing profile</string>
     <string name="row_golden_sub">Sound tuned to your hearing test</string>
@@ -586,7 +621,7 @@
     <string name="problem_sending">Sending…</string>
     <string name="problem_sent">Feedback sent. Thank you!</string>
     <string name="problem_failed">Could not send the feedback. Check the internet connection and try again.</string>
-    <string name="problem_unsupported">QuickBuds supports OnePlus, OPPO and realme earbuds only. Pick your model from the list.</string>
+    <string name="problem_unsupported">QuickBuds supports OnePlus, OPPO, realme and Soundcore earbuds only. Pick your model from the list.</string>
     <string name="problem_supported_list">See all supported earbuds</string>
     <string name="problem_log_empty">The log is empty: your buds did not connect yet. Connect your buds first, then send your feedback.</string>
     <string name="problem_capture_hint">A feature does not work or is missing? The app log is not enough. Open a GitHub issue with a Bluetooth snoop log of HeyMelody or realme Link and a screen recording.</string>
@@ -721,4 +756,220 @@
     <string name="setup_tiles_title">Quick Settings tiles</string>
     <string name="setup_tiles_body">Add QuickBuds tiles to the quick panel. A tap switches the setting. Hold Noise control to pick any mode.</string>
     <string name="setup_tiles_old">Swipe down twice, tap the pencil, then drag the QuickBuds tiles into the panel.</string>
+    <string name="setup_tiles_added">Added</string>
+    <string name="setup_tiles_remove">To remove a tile, swipe down twice, tap the pencil, then drag the tile out of the panel.</string>
+    <!-- Soundcore screens (SoundcoreSettingsActivity and the other Soundcore screens). -->
+    <string name="sc_eq_signature" translatable="false">Soundcore Signature</string>
+    <string name="sc_hz" translatable="false">%d Hz</string>
+    <string name="sc_khz" translatable="false">%s kHz</string>
+    <string name="sc_db" translatable="false">%d dB</string>
+    <string name="sc_db_value" translatable="false">%s dB</string>
+    <string name="sc_firmware_lr" translatable="false">%1$s · %2$s</string>
+    <string name="sc_transparency_title">Transparency mode</string>
+    <string name="sc_transparency_full">Full transparency</string>
+    <string name="sc_transparency_vocal">Vocal mode</string>
+    <string name="sc_anc_mode_title">Noise cancelling mode</string>
+    <string name="sc_anc_manual">Manual</string>
+    <string name="sc_anc_adaptive">Adaptive</string>
+    <string name="sc_anc_transport">Transport</string>
+    <string name="sc_anc_level_title">Noise cancelling strength</string>
+    <string name="sc_level_weak">Weak</string>
+    <string name="sc_level_moderate">Moderate</string>
+    <string name="sc_level_strong">Strong</string>
+    <string name="sc_level_n">Level %d</string>
+    <string name="sc_transport_title">Transport type</string>
+    <string name="sc_transport_plane">Plane</string>
+    <string name="sc_transport_car">Car</string>
+    <string name="sc_adaptive_title">Noise around you</string>
+    <string name="sc_noise_low">Low</string>
+    <string name="sc_noise_medium">Medium</string>
+    <string name="sc_noise_high">High</string>
+    <string name="sc_wind_sub">Reduces wind noise in noise cancelling and transparency</string>
+    <string name="sc_wind_detected">Wind noise detected now</string>
+    <string name="sc_section_controls">Controls</string>
+    <string name="sc_buttons_sub">Taps and holds on each earbud</string>
+    <string name="sc_cycle_title">Noise control gesture</string>
+    <string name="sc_cycle_rule">The modes that the noise control gesture switches between. Pick at least 2.</string>
+    <string name="sc_mode_anc">Noise cancelling</string>
+    <string name="sc_mode_normal">Normal</string>
+    <string name="sc_reset_buttons_title">Reset gestures</string>
+    <string name="sc_reset_buttons_sub">Set the factory gestures again</string>
+    <string name="sc_reset_buttons_body">Every gesture on both earbuds goes back to its factory action.</string>
+    <string name="sc_reset">Reset</string>
+    <string name="sc_section_earbuds">Earbuds</string>
+    <string name="sc_touch_tone_title">Touch tone</string>
+    <string name="sc_touch_tone_sub">A sound when you tap an earbud</string>
+    <string name="sc_wearing_tone_title">Wearing tone</string>
+    <string name="sc_wearing_tone_sub">A sound when you put an earbud in</string>
+    <string name="sc_low_battery_title">Low battery prompt</string>
+    <string name="sc_low_battery_sub">A voice prompt when the battery is low</string>
+    <string name="sc_leak_title">Sound leak compensation</string>
+    <string name="sc_leak_sub">Keeps the bass when the fit is loose</string>
+    <string name="sc_auto_off_title">Auto power off</string>
+    <string name="sc_auto_off_body">The earbuds turn off when they are not used for this time.</string>
+    <string name="sc_minutes">%d min</string>
+    <string name="sc_section_volume">Volume</string>
+    <string name="sc_volume_limit_title">Limit high volume</string>
+    <string name="sc_volume_limit_sub">The earbuds keep the sound below the limit</string>
+    <string name="sc_volume_limit_db_title">Volume limit</string>
+    <string name="sc_refresh_title">Sound level reading</string>
+    <string name="sc_refresh_body">How often the earbuds measure the sound level.</string>
+    <string name="sc_refresh_realtime">Real time</string>
+    <string name="sc_refresh_10s">Every 10 s</string>
+    <string name="sc_refresh_1m">Every minute</string>
+    <string name="sc_section_about">About</string>
+    <string name="sc_serial_title">Serial number</string>
+    <string name="sc_buttons_pair_note">On these earbuds, a gesture is on or off on both earbuds together.</string>
+    <string name="sc_action_noise">Noise control mode</string>
+    <string name="sc_eq_custom">Custom</string>
+    <string name="sc_eq_presets">Presets</string>
+    <string name="sc_device_forget">Forget</string>
+    <string name="sc_eq_acoustic">Acoustic</string>
+    <string name="sc_eq_bass_booster">Bass Booster</string>
+    <string name="sc_eq_bass_reducer">Bass Reducer</string>
+    <string name="sc_eq_classical">Classical</string>
+    <string name="sc_eq_podcast">Podcast</string>
+    <string name="sc_eq_dance">Dance</string>
+    <string name="sc_eq_deep">Deep</string>
+    <string name="sc_eq_electronic">Electronic</string>
+    <string name="sc_eq_flat">Flat</string>
+    <string name="sc_eq_hip_hop">Hip-Hop</string>
+    <string name="sc_eq_jazz">Jazz</string>
+    <string name="sc_eq_latin">Latin</string>
+    <string name="sc_eq_lounge">Lounge</string>
+    <string name="sc_eq_piano">Piano</string>
+    <string name="sc_eq_pop">Pop</string>
+    <string name="sc_eq_rnb">R&amp;B</string>
+    <string name="sc_eq_rock">Rock</string>
+    <string name="sc_eq_small_speakers">Small Speakers</string>
+    <string name="sc_eq_spoken_word">Spoken Word</string>
+    <string name="sc_eq_treble_booster">Treble Booster</string>
+    <string name="sc_eq_treble_reducer">Treble Reducer</string>
+    <string name="sc_noise_hint">Pick noise cancelling or transparency on the home screen to see their settings.</string>
+    <string name="sc_forget_q">Forget %1$s?</string>
+    <string name="sc_transparency_level_title">Transparency level</string>
+    <string name="sc_sensitivity_title">Adaptive sensitivity</string>
+    <string name="sc_environment_title">Environment detection</string>
+    <string name="sc_environment_sub">Adaptive noise cancelling follows the place you are in</string>
+    <string name="sc_realtime_title">Real-time adaptive</string>
+    <string name="sc_realtime_sub">Adaptive noise cancelling changes as the noise changes</string>
+    <string name="sc_multi_scene_title">Scene</string>
+    <string name="sc_airplane_title">Airplane mode</string>
+    <string name="sc_voice_prompt_title">Voice prompts</string>
+    <string name="sc_voice_prompt_sub">A voice names the mode when it changes</string>
+    <string name="sc_ambient_prompt_title">Ambient sound prompt</string>
+    <string name="sc_ambient_prompt_sub">A tone when the noise control mode changes</string>
+    <string name="sc_auto_play_title">Auto play and pause</string>
+    <string name="sc_auto_play_sub">Music pauses when you take the headphones off</string>
+    <string name="sc_surround_title">Surround sound</string>
+    <string name="sc_surround_sub">A wider sound stage</string>
+    <string name="sc_dolby_title">Dolby Audio</string>
+    <string name="sc_dolby_sub">Spatial sound from Dolby</string>
+    <string name="sc_side_tone_title">Side tone</string>
+    <string name="sc_side_tone_sub">You hear your own voice during a call</string>
+    <string name="sc_personal_anc_title">Personal noise cancelling</string>
+    <string name="sc_personal_anc_sub">Noise cancelling fitted to your ear canal</string>
+    <string name="sc_touch_lock_title">Touch lock</string>
+    <string name="sc_touch_lock_sub">Taps on the earbuds do nothing</string>
+    <string name="sc_controls_on_title">Touch controls</string>
+    <string name="sc_controls_on_sub">Taps and holds on the earbuds work</string>
+    <string name="sc_hey_anka_title">Hey Anka</string>
+    <string name="sc_hey_anka_sub">The wake word of the Anka assistant</string>
+    <string name="sc_sleep_anc_title">Noise cancelling</string>
+    <string name="sc_sleep_anc_sub">Blocks noise while you sleep</string>
+    <string name="sc_incoming_calls_title">Incoming calls</string>
+    <string name="sc_incoming_calls_sub">Calls ring in the earbuds in Bluetooth mode</string>
+    <string name="sc_auto_switch_title">Switch once asleep</string>
+    <string name="sc_auto_switch_sub">The earbuds play their own sleep sounds once you sleep</string>
+    <string name="sc_auto_off_prompt_title">Auto power off prompt</string>
+    <string name="sc_auto_off_prompt_sub">A tone before the earbuds turn off</string>
+    <string name="sc_mode_prompt_title">Listening mode prompt</string>
+    <string name="sc_mode_prompt_sub">A tone when the listening mode changes</string>
+    <string name="sc_press_title">Press sensitivity</string>
+    <string name="sc_balance_title">Volume balance</string>
+    <string name="sc_listening_title">Listening mode</string>
+    <string name="sc_default_listening_title">Default listening mode</string>
+    <string name="sc_case_language_title">Case language</string>
+    <string name="sc_anc_outdoor">Outdoor</string>
+    <string name="sc_anc_indoor">Indoor</string>
+    <string name="sc_anc_custom">Custom</string>
+    <string name="sc_anc_multi_scene">Scene</string>
+    <string name="sc_transparency_talk">Talk</string>
+    <string name="sc_transport_train">Train</string>
+    <string name="sc_transport_bus">Bus</string>
+    <string name="sc_airplane_manual">Update by hand</string>
+    <string name="sc_airplane_auto">Update automatically</string>
+    <string name="sc_unknown">Unknown</string>
+    <string name="sc_press_soft">Softest</string>
+    <string name="sc_press_medium">Medium</string>
+    <string name="sc_press_firm">Firmest</string>
+    <string name="sc_listening_local">Sleep sounds in the earbuds</string>
+    <string name="sc_listening_bluetooth">Bluetooth</string>
+    <string name="sc_lang_japanese">Japanese</string>
+    <string name="sc_lang_english">English</string>
+    <string name="sc_lang_chinese">Chinese</string>
+    <string name="sc_balance_left">Left %1$d</string>
+    <string name="sc_balance_right">Right %1$d</string>
+    <string name="sc_balance_center">Center</string>
+    <string name="sc_eq_balanced">Balanced</string>
+    <string name="sc_eq_volume_booster">Volume booster</string>
+    <string name="sc_group_mfb">Function button</string>
+    <string name="sc_group_call_left">During a call: left earbud</string>
+    <string name="sc_group_call_right">During a call: right earbud</string>
+    <string name="sc_group_buttons">Buttons</string>
+    <string name="sc_press_slide_up">Slide up</string>
+    <string name="sc_press_slide_down">Slide down</string>
+    <string name="sc_action_bass_up">Bass up</string>
+    <string name="sc_action_lights">Lights</string>
+    <string name="sc_action_change_mode">Change listening mode</string>
+    <string name="sc_action_answer">Answer call</string>
+    <string name="sc_action_anka">Anka assistant</string>
+    <string name="sc_action_translation">AI translation</string>
+    <string name="sc_action_nap">Nap mode</string>
+    <string name="sc_group_case">Charging case</string>
+    <string name="sc_group_easy_chat">Easy chat</string>
+    <string name="sc_easy_chat_sub">The music pauses when you start to talk</string>
+    <string name="sc_group_lights">Lights</string>
+    <string name="sc_lights_sub">The colored lights of the earbuds</string>
+    <string name="sc_group_sleep">Sleep</string>
+    <string name="sc_timer_title">Sleep timer</string>
+    <string name="sc_timer_sub">The audio stops after a set time</string>
+    <string name="sc_part_effect">Spatial effect</string>
+    <string name="sc_part_content">Content</string>
+    <string name="sc_part_atmospheric">Ambient light</string>
+    <string name="sc_part_remote_camera">Remote camera</string>
+    <string name="sc_part_find_device">Find my device</string>
+    <string name="sc_part_case_spatial">3D audio button</string>
+    <string name="sc_part_wait">Wait time</string>
+    <string name="sc_part_air_pressure">Air pressure</string>
+    <string name="sc_part_brightness">Brightness</string>
+    <string name="sc_part_lights_off">Lights off after</string>
+    <string name="sc_part_lights_mode">Light mode</string>
+    <string name="sc_part_color">Color</string>
+    <string name="sc_part_sleep_action">Once you sleep</string>
+    <string name="sc_part_minutes">Stop after</string>
+    <string name="sc_val_fixed">Fixed</string>
+    <string name="sc_val_head_tracking">Head tracking</string>
+    <string name="sc_val_music">Music</string>
+    <string name="sc_val_movie">Movie</string>
+    <string name="sc_val_gaming">Gaming</string>
+    <string name="sc_seconds">%d s</string>
+    <string name="sc_val_light_on">Always on</string>
+    <string name="sc_val_breathing">Breathing</string>
+    <string name="sc_val_flash">Flash</string>
+    <string name="sc_val_music_follows">Follows the music</string>
+    <string name="sc_val_pause">Pause the audio</string>
+    <string name="sc_val_play_local">Play the sleep sounds</string>
+    <string name="sc_color_red">Red</string>
+    <string name="sc_color_orange">Orange</string>
+    <string name="sc_color_yellow">Yellow</string>
+    <string name="sc_color_green">Green</string>
+    <string name="sc_color_cyan">Cyan</string>
+    <string name="sc_color_blue">Blue</string>
+    <string name="sc_color_purple">Purple</string>
+    <string name="sc_color_white">White</string>
+    <string name="settings_engine_title">New engine</string>
+    <string name="settings_engine_sub">The new engine drives the earbuds. Turn it off if something works worse; the app then uses the old one. Applies on the next connect. Soundcore earbuds always use it.</string>
+    <string name="sc_find_sub">Play a tone on one earbud</string>
+    <string name="sc_find_hint">The phone plays a beep on the earbud you pick. Take the earbuds out first.</string>
 </resources>

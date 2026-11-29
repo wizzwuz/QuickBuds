@@ -134,6 +134,26 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ui.SoundcoreSettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SoundcoreButtonsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SoundcoreEqActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.SoundcoreDualActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -267,30 +287,6 @@
           holds, so no other app can start this service. The job is not persisted across reboots:
           that needs RECEIVE_BOOT_COMPLETED, and the app schedules the job again on each open.
         -->
-        <service
-            android:name=".widget.NoiseTileService"
-            android:exported="true"
-            android:icon="@drawable/ic_mode_anc_medium"
-            android:label="@string/anc_section"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <!-- A long press on the Noise control tile. -->
-        <activity
-            android:name=".widget.NoisePickActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.App.SheetHost">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
-            </intent-filter>
-        </activity>
-
         <service
             android:name=".widget.OpenAppTileService"
             android:exported="true"

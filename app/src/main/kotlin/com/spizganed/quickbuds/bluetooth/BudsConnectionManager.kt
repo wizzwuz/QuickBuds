@@ -20,6 +20,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import com.spizganed.quickbuds.R
+import com.spizganed.quickbuds.protocol.Soundcore
 import com.spizganed.quickbuds.protocol.AncEventParser
 import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.BatteryParser
@@ -198,6 +199,9 @@ class BudsConnectionManager(private val context: Context) {
         fun onCapabilities() {}
         /** The firmware version, as HeyMelody shows it (`0x8105`). */
         fun onFirmware(version: String) {}
+
+        /** Soundcore buds: every setting, as the core's Soundcore driver gives it ([Soundcore]). */
+        fun onSoundcore(state: org.json.JSONObject) {}
     }
 
     private val listeners = CopyOnWriteArrayList<Listener>()
@@ -263,10 +267,10 @@ class BudsConnectionManager(private val context: Context) {
 
     /** Bumped on every connect and on every disconnect: a late connect thread must not install a socket. */
     private var connectGeneration = 0
-    /** Set by the all-zero wear push the buds send just before a lid close drops the link (PROTOCOL.md §13). */
+    /** Set by the all-zero wear push the buds send just before a lid close drops the link (OPPO-PROTOCOL.md §13). */
     @Volatile private var caseClosing = false
     /**
-     * Set by a write that restarts the buds (power saving, PROTOCOL.md §16). They come back with
+     * Set by a write that restarts the buds (power saving, OPPO-PROTOCOL.md §16). They come back with
      * our link only, not the phone's audio, so the next successful connect asks for it: the
      * restart was the user's own action, unlike a system auto-connect (see [connect]).
      */
@@ -402,14 +406,27 @@ class BudsConnectionManager(private val context: Context) {
                 log("Bond state: ${ConnectDiagnostics.bondStateWord(device.bondState)}")
                 val offered = device.uuids?.map { it.uuid.toString() }.orEmpty()
                 log("Cached service UUIDs: ${ConnectDiagnostics.formatUuids(offered)}")
-                val uuids = ConnectPolicy.connectUuids(offered)
+                linkBrand = ConnectPolicy.brand(offered, deviceName(device))
+                rustLink = linkBrand == ConnectPolicy.Brand.SOUNDCORE ||
+                    com.spizganed.quickbuds.protocol.RustDriver.enabled(context)
+                log("BRAND: $linkBrand, engine: ${if (rustLink) "Rust" else "Kotlin"}")
+                if (rustLink && rustEngine == null) log("RUST ENGINE: the native library is missing")
+                // Only the core speaks Soundcore: without it, the Kotlin layer would send OPPO frames to the buds.
+                if (linkBrand == ConnectPolicy.Brand.SOUNDCORE && rustEngine == null) {
+                    log("Soundcore buds need the Rust engine; the native library is missing. No connect.")
+                    return@Thread
+                }
+                val uuids = if (linkBrand == ConnectPolicy.Brand.SOUNDCORE) ConnectPolicy.soundcoreUuids(offered)
+                    else ConnectPolicy.connectUuids(offered)
                 // Secure first, then insecure: a stale bond or a firmware that refuses an
                 // authenticated link fails both secure tries, and the desktop app never asks for one.
                 val tries = listOf(false, true).flatMap { insecure -> uuids.map { it to insecure } }
                 var socket: BluetoothSocket? = null
                 var lastError: String? = null
                 // Every socket try counts: the UUID tries (secure and insecure) and channel 15, then the app stops.
-                val totalTries = tries.size + 1
+                // Channel 15 is an OPPO fallback: on Soundcore buds it opens a service without their protocol.
+                val rawChannel = linkBrand == ConnectPolicy.Brand.OPPO
+                val totalTries = tries.size + if (rawChannel) 1 else 0
                 var failedTries = 0
                 val failures = mutableListOf<Pair<String?, Long>>()
                 fun tryFailed() {
@@ -447,7 +464,7 @@ class BudsConnectionManager(private val context: Context) {
                     }
                 }
 
-                if (socket == null) {
+                if (socket == null && rawChannel) {
                     val tryStart = SystemClock.elapsedRealtime()
                     try {
                         log("Trying RFCOMM channel 15...")
@@ -475,6 +492,7 @@ class BudsConnectionManager(private val context: Context) {
                 }
                 if (socket != null) {
                     bluetoothSocket = socket
+                    if (rust == null) shadowLinkUp(device)
                     connectedThread = ConnectedThread(socket.inputStream, socket.outputStream) { socket.close() }
                     connectedThread?.start()
                     onLinkUp(device)
@@ -576,10 +594,23 @@ class BudsConnectionManager(private val context: Context) {
         reconnectAttempts = 0
         connectedAt = System.currentTimeMillis()
         caseClosing = false
+        // An OPPO link ends a Soundcore one; a Soundcore link counts when the driver knows the model (ready()).
+        if (linkBrand == ConnectPolicy.Brand.OPPO) Soundcore.setActive(context, false)
+        // The core's EQ of an earlier link must not cover the Kotlin layer's.
+        rustEq = null
         equalizer.onLinkUp(audioDevice?.address)
         if (audioDevice != null && audioAfterRestart) { audioAfterRestart = false; setPhoneAudio(audioDevice, on = true) }
         (audioDevice ?: lastDevice)?.let { audioCheck(it, connectGeneration) }
         handler.post { listeners.forEach { it.onConnected(true) } }
+        rust?.let { r ->
+            val device = audioDevice ?: lastDevice
+            val case = savedCaseLevel(device?.address)
+            rustLast = null
+            r.settings(context, com.spizganed.quickbuds.protocol.RustShadow.eqJson(equalizer.stateFor(device?.address)), case)
+            log("Ready for commands. The Rust engine runs the init sequence.")
+            r.connected(deviceName(device) ?: "", soundcore = linkBrand == ConnectPolicy.Brand.SOUNDCORE)
+            return
+        }
         syncPrimed = false
         syncHandler.post { execute(sync.reconnect(SystemClock.elapsedRealtime())) }
         log("Ready for commands. Running init sequence...")
@@ -587,6 +618,27 @@ class BudsConnectionManager(private val context: Context) {
         handler.removeCallbacks(batteryPoll)
         handler.postDelayed(batteryPoll, BATTERY_POLL_MS)
     }
+
+    /** Shadow mode: 2 s after the last bytes, the Rust core's state is compared with this one ([RustShadow]). */
+    private val shadowCheck = Runnable { com.spizganed.quickbuds.protocol.RustShadow.check(context, this, ::log) }
+    /** Shadow mode: 10 s after the link came up, the init commands are compared ([RustShadow.checkInit]). */
+    private val shadowInitCheck = Runnable { com.spizganed.quickbuds.protocol.RustShadow.checkInit(::log) }
+
+    /**
+     * Shadow mode: the core's link starts before the read thread, so the core sees the first bytes too (the buds
+     * push their device list at once). The EQ and the case level are the ones this link starts from.
+     */
+    private fun shadowLinkUp(device: BluetoothDevice?) {
+        addListener(com.spizganed.quickbuds.protocol.RustShadow.recorder)
+        val case = savedCaseLevel(device?.address ?: lastDevice?.address)
+        com.spizganed.quickbuds.protocol.RustShadow.connected(context, deviceName(device ?: lastDevice) ?: "", case,
+            equalizer.stateFor(device?.address))
+        handler.removeCallbacks(shadowInitCheck)
+        handler.postDelayed(shadowInitCheck, 10_000)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun deviceName(d: BluetoothDevice?): String? = try { d?.name } catch (_: SecurityException) { null }
 
     private val batteryPoll: Runnable = Runnable {
         if (!isReady) return@Runnable
@@ -662,6 +714,7 @@ class BudsConnectionManager(private val context: Context) {
                     Capabilities.supports(context, OpoProtocol.CMD_SPATIAL_SOURCE)) {
                     delay(200); sendRawBlocking(Commands.spatialOnBuds(),"3D audio on the buds")
                 }
+                com.spizganed.quickbuds.protocol.RustShadow.initDone()
             } catch (e: Exception) {
                 log("Init sequence error: ${e.message}")
             }
@@ -711,6 +764,10 @@ class BudsConnectionManager(private val context: Context) {
         isReady = false
         isConnecting = false
         handler.removeCallbacks(batteryPoll)
+        handler.removeCallbacks(shadowCheck)
+        handler.removeCallbacks(shadowInitCheck)
+        com.spizganed.quickbuds.protocol.RustShadow.disconnected()
+        rust?.disconnected()
         equalizer.onLinkDown()
         connectedThread?.cancel()
         connectedThread = null
@@ -728,6 +785,7 @@ class BudsConnectionManager(private val context: Context) {
      * model does not have is logged and not sent: its bit would be another mode's, or nothing.
      */
     fun sendAnc(mode: String) {
+        rust?.let { it.command("anc", "mode" to mode); return }
         val bit = AncModes.of(context).bit(mode)
             ?: return log("ANC: $mode is not a mode of these buds, not sent")
         if (mode in AncModes.LEVELS) lastAncLevelSent = mode
@@ -759,6 +817,7 @@ class BudsConnectionManager(private val context: Context) {
      * re-read, then `0x0413 08 00 xx`. The buds answer with a `0x0204` subType `06` device list.
      */
     fun setDualDevice(on: Boolean) {
+        rust?.let { it.command("dual", "on" to on); return }
         Thread {
             try {
                 notePending(Feature.DUAL_DEVICE, on)
@@ -780,10 +839,14 @@ class BudsConnectionManager(private val context: Context) {
     @Volatile var devices: List<PairedDevice> = emptyList()
         private set
 
-    fun refreshDevices() = sendRaw(Commands.queryDevices(), "query devices")
+    fun refreshDevices() { rust?.command("dualReads", "preferred" to false) ?: sendRaw(Commands.queryDevices(), "query devices") }
 
     /** Connects or disconnects another device on the list; handles endianness, retries, and hardware link teardown. */
     fun connectDevice(mac: String, on: Boolean) {
+        if (rust != null) {
+            rust?.command("connectDevice", "mac" to mac, "on" to on)
+            return
+        }
         val revMac = try {
             mac.split(":").reversed().joinToString(":")
         } catch (_: Exception) {
@@ -843,8 +906,10 @@ class BudsConnectionManager(private val context: Context) {
             }
         }.start()
     }
+    }
 
     fun setPreferred(mac: String?) {
+        rust?.let { it.command("preferred", "mac" to mac); return }
         Thread {
             try {
                 sendRawBlocking(Commands.setPreferred(mac), "Preferred ${mac ?: "auto"}")
@@ -856,9 +921,9 @@ class BudsConnectionManager(private val context: Context) {
         }.start()
     }
 
-    fun refreshPreferred() = sendRaw(Commands.queryPreferred(), "query preferred")
+    fun refreshPreferred() { rust?.let { rustRaw(it, Commands.queryPreferred()) } ?: sendRaw(Commands.queryPreferred(), "query preferred") }
 
-    // --- Equalizer (PROTOCOL.md §17). Read on demand by the EQ screen, re-read after every write. ---
+    // --- Equalizer (OPPO-PROTOCOL.md §17). Read on demand by the EQ screen, re-read after every write. ---
     /** The events these buds offer (`0x8200`), once read; reset on each connect. */
     @Volatile private var offeredEvents: Set<Int>? = null
 
@@ -874,25 +939,31 @@ class BudsConnectionManager(private val context: Context) {
         log = ::log,
     )
     /** The whole state, so one render paints one version of it. */
-    val eq: EqState get() = equalizer.state
-    val eqCurrent: Int? get() = equalizer.state.current
-    val eqCustom: List<EqCodec.Preset> get() = equalizer.state.custom
-    val bassWaveLevel: Int? get() = equalizer.state.bassWave
+    val eq: EqState get() = rustEq ?: equalizer.state
+    val eqCurrent: Int? get() = eq.current
+    val eqCustom: List<EqCodec.Preset> get() = eq.custom
+    val bassWaveLevel: Int? get() = eq.bassWave
 
-    fun refreshEq() = equalizer.refresh()
-    fun selectBuiltInEq(id: Int) = equalizer.selectBuiltIn(id)
-    fun selectCustomEq(p: EqCodec.Preset) = equalizer.selectCustom(p)
-    fun saveCustomEq(p: EqCodec.Preset) = equalizer.saveCustom(p)
-    fun createCustomEq(name: String, freqs: List<Int>) = equalizer.createCustom(name, freqs)
-    fun deleteCustomEq(p: EqCodec.Preset) = equalizer.deleteCustom(p)
-    fun setBassWaveLevel(level: Int) = equalizer.setBassWave(level)
-    fun setBassBand(band: Int, level: Int) = equalizer.setBassBand(band, level)
+    // Driver mode: the core reads the EQ in its init and keeps the state.
+    fun refreshEq() { if (rust == null) equalizer.refresh() }
+    fun selectBuiltInEq(id: Int) { rust?.command("eqBuiltIn", "id" to id) ?: equalizer.selectBuiltIn(id) }
+    fun selectCustomEq(p: EqCodec.Preset) { rust?.command("eqSave", "preset" to rustPreset(p)) ?: equalizer.selectCustom(p) }
+    fun saveCustomEq(p: EqCodec.Preset) { rust?.command("eqSave", "preset" to rustPreset(p)) ?: equalizer.saveCustom(p) }
+    fun createCustomEq(name: String, freqs: List<Int>) {
+        rust?.command("eqCreate", "preset" to org.json.JSONObject().put("id", 0).put("name", name)
+            .put("freqs", org.json.JSONArray(freqs)).put("gains", org.json.JSONArray(freqs.map { 0 })))
+            ?: equalizer.createCustom(name, freqs)
+    }
+    fun deleteCustomEq(p: EqCodec.Preset) { rust?.command("eqDelete", "preset" to rustPreset(p)) ?: equalizer.deleteCustom(p) }
+    fun setBassWaveLevel(level: Int) { rust?.command("bassLevel", "level" to level, "band" to 0) ?: equalizer.setBassWave(level) }
+    /** [band] 1 low, 2 medium, 3 high. */
+    fun setBassBand(band: Int, level: Int) { rust?.command("bassLevel", "level" to level, "band" to band) ?: equalizer.setBassBand(band, level) }
 
-    /** Find my earbuds: both buds' own locator tone. `[CAPTURE]` 2026-09-23, PROTOCOL.md §18. */
-    fun setFindTone(on: Boolean) = sendRaw(Commands.findTone(on),"Find tone -> $on")
+    /** Find my earbuds: both buds' own locator tone. `[CAPTURE]` 2026-09-23, OPPO-PROTOCOL.md §18. */
+    fun setFindTone(on: Boolean) { rust?.command("find", "on" to on) ?: sendRaw(Commands.findTone(on),"Find tone -> $on") }
 
     /**
-     * Latest `0x810D` reply as feature id -> value (PROTOCOL.md §16). Persisted, so the switches
+     * Latest `0x810D` reply as feature id -> value (OPPO-PROTOCOL.md §16). Persisted, so the switches
      * open at the last known state instead of jumping when the connect-time read lands.
      */
     @Volatile var featureStates: Map<Int, Int> = Capabilities.reply(context).orEmpty()
@@ -929,7 +1000,7 @@ class BudsConnectionManager(private val context: Context) {
      * reports what the buds actually took. A codec change drops the link, in which case the
      * connect sequence's own status query does that instead.
      */
-    fun setVolumeEnhancer(on: Boolean) = sendRaw(Commands.volumeEnhancer(on), "Volume enhancer -> $on")
+    fun setVolumeEnhancer(on: Boolean) { rust?.let { rustRaw(it, Commands.volumeEnhancer(on)) } ?: sendRaw(Commands.volumeEnhancer(on), "Volume enhancer -> $on") }
 
     private fun setFeatures(vararg changes: Pair<Int, Boolean>) {
         Thread {
@@ -956,6 +1027,7 @@ class BudsConnectionManager(private val context: Context) {
      * HeyMelody's order (spatial first). A write-only switch (auto-answer) is sent once with no confirmation.
      */
     fun setFeature(id: Int, on: Boolean) {
+        rust?.let { rustFeature(it, id, on); return }
         if (id in WRITE_ONLY) return setFeatures(id to on)
         val model = ModelCatalog.current(context)?.json
         val exclusive = !ModelProfile(model).spatialToggle
@@ -1103,10 +1175,11 @@ class BudsConnectionManager(private val context: Context) {
             .getOrNull(codec - 1) ?: "#$codec"
 
     /**
-     * Golden Sound test frames, sent in order on one thread (PROTOCOL.md §20): a tone is a stop then
+     * Golden Sound test frames, sent in order on one thread (OPPO-PROTOCOL.md §20): a tone is a stop then
      * the tone, a record is applied in four writes. A `0x0403` among them is followed by a status read.
      */
     fun golden(vararg packets: ByteArray) {
+        rust?.let { rustRaw(it, *packets); return }
         Thread {
             try {
                 for (p in packets) { sendRawBlocking(p, "golden"); Thread.sleep(60) }
@@ -1122,7 +1195,7 @@ class BudsConnectionManager(private val context: Context) {
 
     /**
      * Spatial type on buds with `0x0422` (0 off, 1 fixed, 2 head tracking), null until read. Changes
-     * repaint through [Listener.onFeatureStates]. `[VENDOR]`, unverified on buds (PROTOCOL.md §18).
+     * repaint through [Listener.onFeatureStates]. `[VENDOR]`, unverified on buds (OPPO-PROTOCOL.md §18).
      */
     @Volatile var spatialType: Int? = null
         private set
@@ -1148,7 +1221,7 @@ class BudsConnectionManager(private val context: Context) {
     @Volatile var headMotionType: Int? = null
         private set
 
-    fun setHeadMotionType(type: Int) = writeThenRead(Commands.headMotionType(type),"Head motion type $type",
+    fun setHeadMotionType(type: Int): Unit = if (rust != null) { rust?.command("headMotion", "type" to type); Unit } else writeThenRead(Commands.headMotionType(type),"Head motion type $type",
         Commands.queryHeadMotionType(), "query head motion type") { headMotionType = type }
 
     /** Codec picker (`hiRes` models): the current codec and the offered ones, from `0x8114` / `0x8123`. */
@@ -1159,19 +1232,21 @@ class BudsConnectionManager(private val context: Context) {
 
     /** Reads the phone link's codec again: the phone can switch codec after the connect. The reply sets [codec]. */
     fun refreshCodec() {
+        rust?.let { rustRaw(it, Commands.queryCodec()); return }
         if (Capabilities.supports(context, OpoProtocol.CMD_QUERY_CODEC)) sendRaw(Commands.queryCodec(), "query codec")
     }
 
     /** The buds restart after it and come back without phone audio, as after power saving. */
     fun setCodec(codec: Int, hiRes: Boolean) {
+        rust?.let { audioAfterRestart = true; it.command("codec", "codec" to codec, "hires" to hiRes); return }
         audioAfterRestart = true
         sendRaw(Commands.codec(codec, hiRes),"Codec $codec hiRes=$hiRes")
     }
 
-    fun setSpatialType(type: Int) = writeThenRead(Commands.spatialType(type),"Spatial type $type",
+    fun setSpatialType(type: Int): Unit = if (rust != null) { rust?.command("spatialType", "type" to type); Unit } else writeThenRead(Commands.spatialType(type),"Spatial type $type",
         Commands.querySpatialType(), "query spatial type") { spatialType = type }
 
-    fun setGameSoundType(type: Int) = writeThenRead(Commands.gameSoundType(type),"Game sound type $type",
+    fun setGameSoundType(type: Int): Unit = if (rust != null) { rust?.command("gameSoundType", "type" to type); Unit } else writeThenRead(Commands.gameSoundType(type),"Game sound type $type",
         Commands.queryGameSound(), "query game sound") { gameSoundType = type }
 
     private fun writeThenRead(write: ByteArray, label: String, read: ByteArray, readLabel: String, optimistic: () -> Unit) {
@@ -1188,19 +1263,20 @@ class BudsConnectionManager(private val context: Context) {
     }
 
     /** Personalized ANC action ([OpoProtocol.PERSONAL_NOISE_TEST] ...); see [Listener.onPersonalNoiseResult]. */
-    fun personalNoise(action: Int) = sendRaw(Commands.personalNoise(action),"Personalized ANC $action")
-    fun queryPersonalNoise() = sendRaw(Commands.queryPersonalNoise(), "query personalized ANC")
+    fun personalNoise(action: Int) { rust?.command("pnc", "action" to action) ?: sendRaw(Commands.personalNoise(action),"Personalized ANC $action") }
+    fun queryPersonalNoise() { rust?.command("pncQuery") ?: sendRaw(Commands.queryPersonalNoise(), "query personalized ANC") }
 
     /** The default from the last `0x8133` reply; the push carries the level only. */
     private var tapLevelDefault = 0
 
-    /** `0x0420 01 <1|0>`: a game app is in the foreground (PROTOCOL.md §18). */
-    fun setGameEqState(inGame: Boolean) = sendRaw(Commands.gameEqState(inGame),"Game equalizer in game=$inGame")
+    /** `0x0420 01 <1|0>`: a game app is in the foreground (OPPO-PROTOCOL.md §18). */
+    fun setGameEqState(inGame: Boolean) { rust?.let { rustRaw(it, Commands.gameEqState(inGame)) } ?: sendRaw(Commands.gameEqState(inGame),"Game equalizer in game=$inGame") }
 
-    fun refreshTapLevel() = sendRaw(Commands.queryTapLevel(), "query tap level")
+    fun refreshTapLevel() { rust?.command("earbudReads") ?: sendRaw(Commands.queryTapLevel(), "query tap level") }
 
     /** Write, then read back. */
     fun setTapLevel(level: Int) {
+        rust?.let { it.command("tapLevel", "level" to level); return }
         Thread {
             try {
                 sendRawBlocking(Commands.setTapLevel(level),"Tap level $level")
@@ -1213,16 +1289,17 @@ class BudsConnectionManager(private val context: Context) {
     }
 
     /** Starts (`true`) or stops the earbud fit test; the result comes as [Listener.onFitResult]. */
-    fun fitTest(on: Boolean) = sendRaw(Commands.fitTest(on),"Fit test ${if (on) "start" else "stop"}")
+    fun fitTest(on: Boolean) { rust?.command("fitTest", "on" to on) ?: sendRaw(Commands.fitTest(on),"Fit test ${if (on) "start" else "stop"}") }
 
     /** Alert-sound volume 1..10 from `0x8130` / `0x8427`, null until read. `[CAPTURE]` 2026-09-25. */
     @Volatile var alertVolume: Int? = null
         private set
 
-    fun refreshAlertVolume() = sendRaw(Commands.queryAlertVolume(), "query alert volume")
+    fun refreshAlertVolume() { rust?.command("earbudReads") ?: sendRaw(Commands.queryAlertVolume(), "query alert volume") }
 
     /** Write, then read back — as HeyMelody does after every change. */
     fun setAlertVolume(level: Int) {
+        rust?.let { it.command("alertVolume", "level" to level); return }
         alertVolume = level
         Thread {
             try {
@@ -1237,12 +1314,13 @@ class BudsConnectionManager(private val context: Context) {
 
     /**
      * The hold's ANC-cycle membership — `setSupportNoiseReduction`, `[CAPTURE]` 2026-09-22
-     * (PROTOCOL.md §14). `mask` bits use [OpoProtocol.anc]'s numbering (Off 0, On 1,
+     * (OPPO-PROTOCOL.md §14). `mask` bits use [OpoProtocol.anc]'s numbering (Off 0, On 1,
      * Transparency 2, Adaptive 11). Verified the same way every gesture write is: re-read after a delay and log
      * the diff, because a wrong command number here would be ignored exactly as silently as
      * everywhere else in this protocol.
      */
     fun sendHoldAncModes(mask: Int, type: Int) {
+        rust?.let { it.command("holdModes", "mask" to mask, "type" to type); return }
         sendRaw(Commands.holdAncModes(mask, type),"Hold ANC modes ($type) -> 0x%04X".format(mask))
         Thread {
             try {
@@ -1263,6 +1341,7 @@ class BudsConnectionManager(private val context: Context) {
      * what actually changed.
      */
     fun sendOnCall(act: Int, fn: Int, button: Int = KeyFunctionParser.BUTTON_ON_CALL) {
+        rust?.let { it.command("onCall", "button" to button, "act" to act, "fn" to fn); return }
         sendRaw(Commands.setOnCall(act, fn, button), "Both-buds btn 0x%02X act 0x%02X -> fn 0x%02X".format(button, act, fn))
         verifyKeyFunctionAfterDelay()
     }
@@ -1278,7 +1357,7 @@ class BudsConnectionManager(private val context: Context) {
         }.start()
     }
 
-    fun requestFullStatus() { sendRaw(statusQuery(), "manual status") }
+    fun requestFullStatus() { rust?.command("statusRead") ?: sendRaw(statusQuery(), "manual status") }
 
     /**
      * A model picked by hand ([ModelCatalog.setManual]): the connect reads again, because some depend on the model
@@ -1286,12 +1365,19 @@ class BudsConnectionManager(private val context: Context) {
      * the old model's until the next connect.
      */
     fun modelPicked() {
+        rust?.let { r ->
+            // The driver takes the whole settings set: without the saved case level, a closed case showed 0 or none.
+            r.settings(context, null, savedCaseLevel(lastDevice?.address))
+            r.command("modelPicked")
+            handler.post { listeners.forEach { it.onCapabilities() } }
+            return
+        }
         if (isConnected()) runInitSequence()
         handler.post { listeners.forEach { it.onCapabilities() } }
     }
 
     /**
-     * `0x010D` for the model in use (PROTOCOL.md §16): its own id list plus the ids a model
+     * `0x010D` for the model in use (OPPO-PROTOCOL.md §16): its own id list plus the ids a model
      * flag names and both game-mode ids ([RowRules.askQuery]). A model without a list uses the
      * default list, which already holds those ids except wind noise.
      */
@@ -1342,10 +1428,12 @@ class BudsConnectionManager(private val context: Context) {
      */
     @Volatile
     private var lastKeyFnTable: KeyFunctionParser.Table? = null
+    /** The last gesture table the buds reported (shadow mode compares it). */
+    val keyFunctions: List<KeyFunctionParser.Entry>? get() = lastKeyFnTable?.entries
 
     /**
      * The hold's ANC-cycle masks, as last read from `0x010C` `02 <type>` (`[CAPTURE]`,
-     * PROTOCOL.md §14), by noise type ([OpoProtocol.HOLD_TYPE_SHARED], or `_LEFT` / `_RIGHT`).
+     * OPPO-PROTOCOL.md §14), by noise type ([OpoProtocol.HOLD_TYPE_SHARED], or `_LEFT` / `_RIGHT`).
      * Empty until the first reply arrives — same "do not invent it" rule as [lastKeyFnTable], though there is
      * nothing here that writes FROM this field; it exists purely so a UI can show the
      * current cycle without threading its own query/response plumbing.
@@ -1392,6 +1480,11 @@ class BudsConnectionManager(private val context: Context) {
         keyFnAction: Int,
         functionByte: Int
     ): Boolean {
+        rust?.let {
+            if (lastKeyFnTable?.entries.isNullOrEmpty()) return false
+            it.command("gesture", "dev" to side, "act" to keyFnAction, "fn" to functionByte)
+            return true
+        }
         val table = lastKeyFnTable
         if (table == null || table.entries.isEmpty()) {
             log("KEYFN WRITE: refused - no 0x8108 reading yet, will not invent a table")
@@ -1541,9 +1634,14 @@ class BudsConnectionManager(private val context: Context) {
                     val bytes = inputStream.read(buffer)
                     // Target 37+: a dropped RFCOMM link returns -1 instead of throwing.
                     if (bytes < 0) throw IOException("stream closed")
-                    if (bytes > 0) {
+                    if (bytes > 0 && rust != null) {
+                        rust?.bytes(buffer, bytes)
+                    } else if (bytes > 0) {
+                        com.spizganed.quickbuds.protocol.RustShadow.bytes(buffer, bytes)
                         // The handlers read the fixed 9-byte header, so each packet comes out in that form.
                         for (frame in framer.append(buffer, bytes)) handlePacket(frame)
+                        handler.removeCallbacks(shadowCheck)
+                        handler.postDelayed(shadowCheck, 2_000)
                     }
                 } catch (e: IOException) {
                     // Our own disconnect() closed this socket, or a newer connection has already
@@ -1564,6 +1662,7 @@ class BudsConnectionManager(private val context: Context) {
         }
 
         fun write(bytes: ByteArray) {
+            com.spizganed.quickbuds.protocol.RustShadow.sent(bytes)
             try {
                 outputStream.write(bytes)
                 outputStream.flush()
@@ -1639,7 +1738,7 @@ class BudsConnectionManager(private val context: Context) {
             cmd == 0x812A || cmd == 0x812B || cmd == OpoProtocol.CMD_SPATIAL_TYPE_PUSH || // spatial / game sound type
             cmd == 0x811A || cmd == 0x8133 || cmd == 0x8132 || // personalized ANC, tap sensitivity, preferred device
             cmd == 0x0500 ||                             // time request from the buds, answered (answer 0500)
-            cmd == 0x0501 || cmd == 0x0502 ||            // camera state / shutter (realme: find phone), not answered (PROTOCOL.md §11)
+            cmd == 0x0501 || cmd == 0x0502 ||            // camera state / shutter (realme: find phone), not answered (OPPO-PROTOCOL.md §11)
             cmd == OpoProtocol.CMD_FEATURE_PUSH ||        // feature push
             cmd in 0x8400..0x84FF ||                     // acks for 0x04xx set commands
             cmd in LogDecoder.REPLY_NAMES                // decoded elsewhere, see there
@@ -1670,7 +1769,7 @@ class BudsConnectionManager(private val context: Context) {
         answer?.let { sendRaw(it, "answer %04X".format(cmd)) }
         if (cmd == OpoProtocol.REQ_TIME) return
         // Find phone (realme): `0x0502 05` rings the phone, `06` stops it. HeyMelody models use 0x0502 for the
-        // camera, so only a model with the `findPhone` flag acts on it (PROTOCOL.md section 11).
+        // camera, so only a model with the `findPhone` flag acts on it (OPPO-PROTOCOL.md section 11).
         if (cmd == OpoProtocol.REQ_FIND_PHONE) {
             val action = payload.firstOrNull()?.toInt()
             log("FIND PHONE: action=$action")
@@ -1708,7 +1807,7 @@ class BudsConnectionManager(private val context: Context) {
             }
             is Msg.ProductId -> onProductId(Capabilities.productId(msg.id))
 
-            // Firmware triples (PROTOCOL.md §7), shown in the Earbud settings hub the way HeyMelody shows it.
+            // Firmware triples (OPPO-PROTOCOL.md §7), shown in the Earbud settings hub the way HeyMelody shows it.
             is Msg.Firmware -> {
                 val version = msg.version()
                 val text = if (payload.size > 2) String(payload, 2, payload.size - 2, Charsets.UTF_8) else ""
@@ -1744,7 +1843,7 @@ class BudsConnectionManager(private val context: Context) {
                 onKeyFunctions(KeyFunctionParser.Table(msg.status, entries.size, entries, trailing, trailing.isNotEmpty()))
             }
 
-            // --- ANC: the 0x810C reply and the 0x0204 push 03 share one shape (PROTOCOL.md §14) ---
+            // --- ANC: the 0x810C reply and the 0x0204 push 03 share one shape (OPPO-PROTOCOL.md §14) ---
             is Msg.AncMsg -> when (val anc = msg.anc) {
                 // A push arrives only on a CHANGE, so the reply to the connect-time read corrects a stale value.
                 // An echo of our own write is a no-op: BudsService drops a mode equal to the stored one.
@@ -1847,7 +1946,7 @@ class BudsConnectionManager(private val context: Context) {
             }
             is Msg.HeadGesture -> { headMotionType = msg.type; log("HEAD MOTION TYPE: ${msg.type} RAW=[${raw()}]"); featuresChanged() }
 
-            // --- Golden Sound (PROTOCOL.md §20) ---
+            // --- Golden Sound (OPPO-PROTOCOL.md §20) ---
             is Msg.Hearing -> {
                 log("GOLDEN STATUS: kind=${msg.kind} status=${msg.status}")
                 handler.post { listeners.forEach { it.onGoldenStatus(msg.kind, msg.status) } }
@@ -1882,7 +1981,7 @@ class BudsConnectionManager(private val context: Context) {
                 handler.post { listeners.forEach { it.onGoldenActiveScan(msg.id, data) } }
             }
 
-            // --- Personalized ANC and tap level, [VENDOR] (PROTOCOL.md §20) ---
+            // --- Personalized ANC and tap level, [VENDOR] (OPPO-PROTOCOL.md §20) ---
             is Msg.PersonalAncStored -> {
                 log("PERSONAL ANC stored=${if (msg.stored) 1 else 0}")
                 handler.post { listeners.forEach { it.onPersonalNoiseStored(msg.stored) } }
@@ -1897,7 +1996,7 @@ class BudsConnectionManager(private val context: Context) {
                 log("TAP LEVEL: ${msg.level} default $default")
                 handler.post { listeners.forEach { it.onTapLevel(msg.level, default) } }
             }
-            // Public event (PROTOCOL.md section 10): the first flag that matches wins.
+            // Public event (OPPO-PROTOCOL.md section 10): the first flag that matches wins.
             is Msg.PublicMsg -> when (val e = msg.event) {
                 is Public.AlertVolume -> onAlertVolume(e.level, "ALERT VOLUME push: ${e.level} RAW=[${raw()}]")
                 is Public.TapLevel -> {
@@ -1986,7 +2085,7 @@ class BudsConnectionManager(private val context: Context) {
                         log("FEATURE REFUSED: id=0x%02X status=%d codec=%s offered=%s".format(id, status, codec, codecs))
                 }
             }
-            // A refused ANC write (status 14 with no bud in an ear): read the real mode back (PROTOCOL.md section 14).
+            // A refused ANC write (status 14 with no bud in an ear): read the real mode back (OPPO-PROTOCOL.md section 14).
             OpoProtocol.CMD_SET_ANC -> if (status != 0) {
                 log("ANC write refused (status $status), re-reading")
                 sendRaw(Commands.queryAncMode(), "query anc")
@@ -2036,7 +2135,7 @@ class BudsConnectionManager(private val context: Context) {
     }
 
     /**
-     * The Fast Pair stream (PROTOCOL.md section 1), only while another app holds `079A`: then the stream is the only
+     * The Fast Pair stream (OPPO-PROTOCOL.md section 1), only while another app holds `079A`: then the stream is the only
      * link and gives the whole battery (issue #18). When the link gives no case level or `0` (report #184), a 10 s
      * BLE scan reads it from the advertisement ([AdvertCaseScan]), at most once in 5 min.
      * Was: a short stream read beside the link. Is: no stream beside the link; Google Play Services holds it.
@@ -2067,7 +2166,9 @@ class BudsConnectionManager(private val context: Context) {
             advertScan = null
             fpCase = level
             fpCaseAt = SystemClock.elapsedRealtime()
-            emitBattery()
+            com.spizganed.quickbuds.protocol.RustShadow.caseStandIn(level)
+            level.level?.let { rust?.caseStandIn(it, level.charging) }
+            if (rust == null) emitBattery()
         }
         advertScan = me
         if (!me.start()) advertScan = null
@@ -2119,7 +2220,11 @@ class BudsConnectionManager(private val context: Context) {
         featurePrefs().edit().putInt(key, level).apply()
     }
 
-    private fun caseKey() = lastDevice?.address?.let { "lastCaseLevel_$it" }
+    private fun caseKey() = caseKey(lastDevice?.address)
+
+    /** The last real case level of the buds at [address], or null. */
+    private fun savedCaseLevel(address: String?) = caseKey(address)?.let { featurePrefs().getInt(it, -1) }?.takeIf { it > 0 }
+    private fun caseKey(address: String?) = address?.let { "lastCaseLevel_$it" }
 
     private fun emitBattery() {
         handler.post {
@@ -2138,7 +2243,7 @@ class BudsConnectionManager(private val context: Context) {
         }
     }
 
-    private fun handleGestureEvent(msg: Msg.Gesture) {
+private fun handleGestureEvent(msg: Msg.Gesture) {
         log("BTN EVT: side=${msg.side} act=${msg.act} func=${msg.func} btn=${msg.button}")
         val side = when (msg.side) {
             1 -> GestureSide.LEFT
@@ -2259,6 +2364,240 @@ class BudsConnectionManager(private val context: Context) {
             }
         }
     }
+
+    // --- Driver mode (protocol/RustDriver.kt): the Rust core drives the link; this class is the shell. ---
+
+    /** The Rust engine, when the native library loaded. */
+    private val rustEngine: com.spizganed.quickbuds.protocol.RustDriver? by lazy {
+        if (!com.spizganed.quickbuds.protocol.RustDriver.libraryLoaded) null
+        else com.spizganed.quickbuds.protocol.RustDriver(rustShell).takeIf { it.available }
+    }
+
+    /** The brand of the current or last link ([ConnectPolicy.brand]). */
+    @Volatile private var linkBrand = ConnectPolicy.Brand.OPPO
+
+    /**
+     * The core drives this link: Soundcore buds always (no Kotlin path), OPPO buds when Settings › New engine is on.
+     * Else the Kotlin layer drives and the core shadows it.
+     */
+    @Volatile private var rustLink = false
+
+    private val rust: com.spizganed.quickbuds.protocol.RustDriver? get() = rustEngine.takeIf { rustLink }
+
+    /** The last state the core gave on this link, to call only the listeners whose part changed. */
+    @Volatile private var rustLast: org.json.JSONObject? = null
+    @Volatile private var rustEq: EqState? = null
+
+    private fun rustPreset(p: EqCodec.Preset) = com.spizganed.quickbuds.protocol.RustShadow.presetJson(p)
+
+    /** Frames the core has no command for: sent as they are, in order (`hearing` re-reads the status after a switch). */
+    private fun rustRaw(r: com.spizganed.quickbuds.protocol.RustDriver, vararg frames: ByteArray) {
+        // These are OPPO frames (codec query, volume enhancer, game EQ): a Soundcore link has no use for them.
+        if (linkBrand == ConnectPolicy.Brand.SOUNDCORE) return
+        val list = org.json.JSONArray(frames.filter { it.size >= 9 }.map { f ->
+            org.json.JSONArray().put(OpoProtocol.u16(f, 4)).put(com.spizganed.quickbuds.protocol.RustDriver.hex(payloadOf(f)))
+        })
+        r.command("hearing", "frames" to list)
+    }
+
+    /** One switch, as [setFeature] writes it: game mode, Hi-Res and 3D audio have their own operations in the core. */
+    private fun rustFeature(r: com.spizganed.quickbuds.protocol.RustDriver, id: Int, on: Boolean) {
+        val exclusive = !ModelProfile(ModelCatalog.current(context)?.json).spatialToggle
+        when {
+            id == Capabilities.gameModeId(context) -> r.command("lowLatency", "on" to on)
+            id == Feature.HIRES_CODEC -> {
+                audioAfterRestart = true
+                r.command("hires", "on" to on, "dropSpatial" to (exclusive && on && featureStates[Feature.SPATIAL_SOUND] == 1))
+            }
+            id == Feature.DUAL_DEVICE -> r.command("dual", "on" to on)
+            else -> {
+                val list = org.json.JSONArray().put(org.json.JSONArray().put(id).put(on))
+                if (exclusive && on && id == Feature.SPATIAL_SOUND && featureStates[Feature.HIRES_CODEC] == 1)
+                    list.put(org.json.JSONArray().put(Feature.HIRES_CODEC).put(false))
+                if (id in RESTARTS) audioAfterRestart = true
+                r.command("features", "list" to list)
+            }
+        }
+    }
+
+    private val rustShell = object : com.spizganed.quickbuds.protocol.RustDriver.Shell {
+        override fun write(frame: ByteArray) {
+            val t = connectedThread ?: return log("RUST: no link, frame dropped")
+            t.write(frame)
+        }
+        override fun log(line: String) = this@BudsConnectionManager.log(line)
+        override fun state(state: org.json.JSONObject) = applyRust(state)
+        override fun save(key: String, value: Any?) {
+            when (key) {
+                "product_id" -> (value as? String)?.let { onProductId(it) }
+                "model_manual" -> if (value == null) featurePrefs().edit().remove(ModelCatalog.KEY_MANUAL).apply()
+                "case_level" -> (value as? Int)?.let { l -> caseKey()?.let { featurePrefs().edit().putInt(it, l).apply() } }
+                else -> log("RUST: unknown setting $key")
+            }
+        }
+        override fun ready() {
+            log("RUST: init done")
+            if (linkBrand == ConnectPolicy.Brand.SOUNDCORE) Soundcore.setActive(context, true)
+        }
+        override fun findPhone(ring: Boolean) {
+            if (ring) PhoneRinger.ring(context) else PhoneRinger.stop(context)
+        }
+        override fun hearing(event: org.json.JSONObject) {
+            val uid = event.optLong("uid").toInt()
+            fun floats(k: String) = event.optJSONArray(k)?.let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } } ?: FloatArray(0)
+            fun bytes() = com.spizganed.quickbuds.protocol.RustDriver.unhex(event.optString("hex"))
+            handler.post {
+                listeners.forEach { l ->
+                    when (event.optString("t")) {
+                        "status" -> l.onGoldenStatus(event.optInt("kind"), event.optInt("status"))
+                        "refused" -> l.onGoldenRefused(event.optInt("status"))
+                        "earScan" -> l.onEarScan(uid, bytes())
+                        "filter" -> {
+                            l.onGoldenFilter(uid, event.optInt("enhance"))
+                            event.optJSONObject("curves")?.let { c ->
+                                val left = c.getJSONArray("left").let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
+                                val right = c.getJSONArray("right").let { a -> FloatArray(a.length()) { a.getDouble(it).toFloat() } }
+                                l.onGoldenCurves(uid, false, c.getInt("fs"), left, right)
+                            }
+                        }
+                        "scanCurves" -> l.onGoldenCurves(uid, true, event.optInt("fs"), floats("left"), floats("right"))
+                        "active" -> l.onGoldenActive(uid, event.optString("name"),
+                            event.optJSONArray("values")?.let { a -> IntArray(a.length()) { a.getInt(it) } } ?: IntArray(0))
+                        "activeScan" -> l.onGoldenActiveScan(uid, bytes())
+                    }
+                }
+            }
+        }
+    }
+
+    /** The core's state into this class's fields, the saved settings and the listeners. Runs on the driver thread. */
+    private fun applyRust(st: org.json.JSONObject) {
+        val prev = rustLast
+        rustLast = st
+        fun changed(k: String) = prev == null || prev.opt(k)?.toString() != st.opt(k)?.toString()
+        fun ints(k: String): List<Int?> = st.optJSONArray(k)?.let { a -> (0 until a.length()).map { if (a.isNull(it)) null else a.getInt(it) } }.orEmpty()
+        fun intOrNull(k: String): Int? = if (st.isNull(k) || !st.has(k)) null else st.optInt(k)
+        val calls = mutableListOf<(Listener) -> Unit>()
+
+        if (changed("caps")) st.optJSONArray("caps")?.let { a ->
+            Capabilities.save(context, (0 until a.length()).map { a.getInt(it) }.toSet())
+            calls += { it.onCapabilities() }
+        }
+        if (changed("offered")) offeredEvents = st.optJSONArray("offered")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }
+        if (changed("battery") || changed("charging")) {
+            val b = ints("battery").map { it?.takeIf { v -> v >= 0 } }
+            val c = st.optJSONArray("charging")
+            fun ch(i: Int) = c?.optBoolean(i) ?: false
+            // Core order: left, right, case. The listener's: left, case, right.
+            calls += { it.onBattery(b.getOrNull(0), b.getOrNull(2), b.getOrNull(1), ch(0), ch(2), ch(1)) }
+        }
+        if (changed("wearRaw")) {
+            val w = ints("wearRaw").map { it ?: -1 }
+            calls += { it.onWearState(w.getOrElse(0) { -1 }, w.getOrElse(1) { -1 }, w.getOrElse(2) { -1 }) }
+        }
+        if (changed("anc")) st.optString("anc").takeIf { !st.isNull("anc") }?.let { m -> calls += { it.onAncModeState(m) } }
+        if (changed("ancRefused") && prev != null && st.optInt("ancRefused") > prev.optInt("ancRefused"))
+            handler.post { Toast.makeText(context, R.string.anc_need_ear, Toast.LENGTH_SHORT).show() }
+        if (changed("switches")) {
+            val o = st.optJSONObject("switches")
+            val map = o?.keys()?.asSequence()?.associate { it.toInt() to o.getInt(it) }.orEmpty()
+            featureStates = map
+            val game = Capabilities.gameModeId(context)
+            calls += { l -> l.onFeatureStates(map); map[game]?.let { l.onGameModeState(it == 1) } }
+        }
+        if (changed("busy")) {
+            val now = ints("busy").filterNotNull().toSet()
+            val before = prev?.let { p -> p.optJSONArray("busy")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() } }.orEmpty()
+            for (k in now - before) calls += { it.onSettingBusy(k, true) }
+            for (k in before - now) calls += { it.onSettingBusy(k, false) }
+        }
+        if (changed("notice")) st.optJSONObject("notice")?.let { n ->
+            val kind = when (n.optString("kind")) {
+                "refused_missing" -> FeatureSync.ToastKind.REFUSED_MISSING
+                "refused_now" -> FeatureSync.ToastKind.REFUSED_NOW
+                "not_changed" -> FeatureSync.ToastKind.NOT_CHANGED
+                else -> FeatureSync.ToastKind.NO_ANSWER
+            }
+            val text = toastText(n.optInt("key"), kind)
+            handler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+        }
+        if (changed("eqPresets") || changed("eq") || changed("bass") || changed("bassBands")) {
+            val presets = st.optJSONArray("eqPresets")?.let { a ->
+                (0 until a.length()).map { i ->
+                    val p = a.getJSONObject(i)
+                    fun list(k: String) = p.getJSONArray(k).let { x -> (0 until x.length()).map { x.getInt(it) } }
+                    EqCodec.Preset(p.getInt("id"), p.getString("name"), list("freqs"), list("gains"), p.getBoolean("selected"),
+                        list("tag").map { it.toByte() }.toByteArray())
+                }
+            }.orEmpty()
+            val bands = ints("bassBands")
+            rustEq = EqState(intOrNull("eq"), intOrNull("bass"), presets, if (bands.size == 3) bands else com.spizganed.quickbuds.protocol.NO_BANDS)
+            calls += { it.onEqState() }
+        }
+        if (changed("tap")) st.optJSONArray("tap")?.let { t -> calls += { it.onTapLevel(t.getInt(0), t.getInt(1)) } }
+        if (changed("alert")) intOrNull("alert")?.let { v -> alertVolume = v; calls += { it.onAlertVolume(v) } }
+        if (changed("devices")) {
+            val list = st.optJSONArray("devices")?.let { a -> (0 until a.length()).map { i ->
+                val f = a.getString(i).split('|')
+                PairedDevice(f[0], f.getOrElse(1) { "" }, f.getOrNull(2) == "true", f.getOrNull(3) == "true")
+            } }.orEmpty()
+            devices = list
+            calls += { it.onDevices(list) }
+        }
+        if (changed("preferred")) { val m = st.optString("preferred").takeIf { !st.isNull("preferred") }; calls += { it.onPreferred(m) } }
+        if (changed("firmware") && linkBrand == ConnectPolicy.Brand.OPPO) st.optString("firmware").takeIf { !st.isNull("firmware") }?.let { v ->
+            Capabilities.saveFirmware(context, v)
+            calls += { it.onFirmware(v) }
+        }
+        spatialType = intOrNull("spatialType")
+        gameSoundType = intOrNull("gameSound")
+        gameSoundTypes = ints("gameSounds").filterNotNull()
+        headMotionType = intOrNull("head")
+        codec = intOrNull("codec")
+        codecs = ints("codecs").filterNotNull()
+        if (changed("smart")) { smartLevel = st.optString("smart").takeIf { !st.isNull("smart") }; calls += { it.onSmartLevel() } }
+        st.optJSONObject("holdMasks")?.let { o -> o.keys().forEach { lastHoldAncMasks[it.toInt()] = o.getInt(it) } }
+        if (changed("keyfn")) st.optJSONArray("keyfn")?.let { a ->
+            val entries = (0 until a.length()).map { i ->
+                val f = a.getString(i).split(':').map { it.toInt() }
+                KeyFunctionParser.Entry(f[0], f[1], f[2], f[3])
+            }
+            lastKeyFnTable = KeyFunctionParser.Table(0, entries.size, entries, ByteArray(0), false)
+        }
+        if (changed("fit")) st.optJSONArray("fit")?.let { f -> calls += { it.onFitResult(f.getInt(0), f.getInt(1)) } }
+        if (changed("pnc")) st.optJSONArray("pnc")?.let { p ->
+            val v = p.getInt(1)
+            when (p.getInt(0)) {
+                1 -> calls += { it.onPersonalNoiseStored(v == 1) }
+                2 -> calls += { it.onPersonalNoiseAck(v) }
+                3 -> calls += { it.onPersonalNoiseResult(v) }
+            }
+        }
+        if (changed("sc")) st.optJSONObject("sc")?.takeIf { it.length() > 0 }?.let { sc ->
+            Soundcore.save(context, sc)
+            // The home rows, the widget buttons and the tiles read the shared switch map: game mode, LDAC (the
+            // Hi-Res row) and dual connection come from Soundcore.
+            val map = mapOf(Capabilities.gameModeId(context) to if (sc.optBoolean("gaming")) 1 else 0,
+                Feature.HIRES_CODEC to if (sc.optBoolean("ldac")) 1 else 0,
+                Feature.DUAL_DEVICE to if (sc.optBoolean("dual")) 1 else 0)
+            featureStates = map
+            calls += { l -> l.onSoundcore(sc); l.onFeatureStates(map); l.onGameModeState(sc.optBoolean("gaming")) }
+        }
+        if (calls.isNotEmpty()) handler.post { listeners.forEach { l -> calls.forEach { it(l) } } }
+    }
+
+    /** The last Soundcore state on this link, or null on an OPPO link. */
+    val soundcore: org.json.JSONObject? get() = rustLast?.optJSONObject("sc")
+        ?.takeIf { it.length() > 0 && linkBrand == ConnectPolicy.Brand.SOUNDCORE }
+
+    /** One Soundcore setting by its state key (docs/SOUNDCORE-PROTOCOL.md). [value]: a Boolean, a number or a JSON object. */
+    fun soundcoreSet(key: String, value: Any) { rust?.command("sc", "k" to key, "v" to value) }
+
+    /** Soundcore: the buttons go back to the factory actions. */
+    fun soundcoreResetButtons() { rust?.command("scResetButtons") }
+
+    /** Soundcore dual connection: [action] `connect`, `disconnect` or `forget` for the device [mac]. */
+    fun soundcoreDevice(action: String, mac: String) { rust?.command("scDevice", "a" to action, "mac" to mac) }
 
     private fun log(msg: String) {
         Log.d("BudsConn", msg)

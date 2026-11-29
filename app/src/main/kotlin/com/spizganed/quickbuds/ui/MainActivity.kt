@@ -995,7 +995,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         windSubtitle = null
         goldenSubtitle = null
 
-        // --- Wind noise reduction, feature 0x1A (realme Link data, PROTOCOL.md §16), under noise control ---
+        // --- Wind noise reduction, feature 0x1A (realme Link data, OPPO-PROTOCOL.md §16), under noise control ---
         val wind = SettingRowFactory.buildSwitch(this, false)
         windSwitch = wind
         // A tap asks for the opposite value; the switch moves only when the buds report one.
@@ -1020,7 +1020,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         )
 
         // --- 2. Hi-Res codec + 3. Spatial / 3D audio ---
-        // Both are 0x0403 feature switches (0x18 / 0x1B), [CAPTURE] 2026-09-23, PROTOCOL.md §16.
+        // Both are 0x0403 feature switches (0x18 / 0x1B), [CAPTURE] 2026-09-23, OPPO-PROTOCOL.md §16.
         // They are mutually exclusive: turning one on while the other is on also turns the
         // other off, in the order HeyMelody sends them. Any codec change makes the buds drop
         // and reconnect, so those writes go through a warning first — as HeyMelody does.
@@ -1045,7 +1045,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         spatialSubtitle = spatialRow.findViewWithTag<TextView>(SettingRowFactory.SUBTITLE_TAG)
         addRow("spatial", spatialRow)
 
-        // --- Golden Sound: the hearing profile on the buds, feature 0x0B [VENDOR] (PROTOCOL.md §20) ---
+        // --- Golden Sound: the hearing profile on the buds, feature 0x0B [VENDOR] (OPPO-PROTOCOL.md §20) ---
         // The row opens the Golden Sound screen (profiles, hearing test); the switch toggles it.
         val golden = SettingRowFactory.buildSwitch(this, false)
         goldenSwitch = golden
@@ -1063,7 +1063,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             SettingRowFactory.build(
                 this, R.drawable.ic_equalizer, R.string.row_eq_title, R.string.row_eq_sub,
                 SettingRowFactory.buildChevron(this)
-            ) { startActivity(Intent(this, EqActivity::class.java)) }
+            ) { startActivity(Intent(this, if (soundcore()) SoundcoreEqActivity::class.java else EqActivity::class.java)) }
         )
 
         // --- 5. Dual connection, on the home screen too ---
@@ -1072,7 +1072,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             SettingRowFactory.build(
                 this, R.drawable.ic_devices, R.string.row_dual_title, R.string.row_dual_sub,
                 SettingRowFactory.buildChevron(this)
-            ) { startActivity(Intent(this, DualDeviceActivity::class.java)) }
+            ) { startActivity(Intent(this, if (soundcore()) SoundcoreDualActivity::class.java else DualDeviceActivity::class.java)) }
         )
 
         // --- 6. Earbud settings: gestures, wear detection, find, alert volume (option A) ---
@@ -1081,12 +1081,15 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             SettingRowFactory.build(
                 this, R.drawable.ic_settings_cog, R.string.row_earbuds_title, R.string.row_earbuds_sub,
                 SettingRowFactory.buildChevron(this)
-            ) { startActivity(Intent(this, EarbudSettingsActivity::class.java)) }
+            ) { startActivity(Intent(this, if (soundcore()) SoundcoreSettingsActivity::class.java else EarbudSettingsActivity::class.java)) }
         )
 
         if (::manager.isInitialized) onFeatureStates(manager.featureStates)
         layoutFeatureRows()
     }
+
+    /** The current or last link is Soundcore: the rows open the Soundcore screens. */
+    private fun soundcore() = com.spizganed.quickbuds.protocol.Soundcore.active(this)
 
     /** True while a switch is being set from code, so its listener does not send a write. */
     private var syncingFeatures = false
@@ -1147,6 +1150,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val codecs = listOf(8, 7, 3, 6, 5, 4, 2, 1).filter { it in manager.codecs }
         BottomSheetDialog(this)
             .title(getString(R.string.row_hires_title))
+            .message(getString(R.string.hires_sheet_body))
             .items(codecs.map { codec ->
                 BottomSheetDialog.Item(codecName(codec), codec == current) {
                     if (codec != current) confirmReconnect(R.string.codec_msg_reconnect) {
@@ -1167,6 +1171,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         val current = manager.spatialType ?: 0
         BottomSheetDialog(this)
             .title(getString(R.string.row_spatial_title))
+            .message(getString(R.string.spatial_sheet_body))
             .items(listOf(0, 1, 2).map { type ->
                 BottomSheetDialog.Item(spatialLabel(type), type == current) { setSpatial(type) }
             })
@@ -1222,7 +1227,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
     }
 
     /**
-     * The engine says a tapped setting is being applied: the row shows "Applying…" and its switch
+     * The engine says a tapped setting is being applied: a slow write shows "Applying…" and the switch
      * cannot be tapped again. On the way back, [onFeatureStates] repaints from the buds' own values.
      */
     override fun onSettingBusy(key: Int, on: Boolean) {
@@ -1239,9 +1244,10 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         }
         if (on) {
             sw?.isEnabled = false
-            sub?.setText(R.string.feature_applying)
+            sub?.let { SettingRowFactory.applying(it, true) }
             return
         }
+        sub?.let { SettingRowFactory.applying(it, false) }
         onFeatureStates(manager.featureStates)
         // onFeatureStates returns early while disconnected: take "Applying…" away by hand.
         when (key) {
@@ -1259,7 +1265,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
 
     /** The model's name from the model list; its Bluetooth name if the list has no match. */
     private fun showModelName() {
-        deviceNameText.text = ModelCatalog.current(this)?.name
+        deviceNameText.text = ModelCatalog.current(this)?.name ?: com.spizganed.quickbuds.protocol.Soundcore.name(this)
             ?: getSharedPreferences(ThemeRes.PREFS_NAME, MODE_PRIVATE).getString(ModelCatalog.KEY_DEVICE_NAME, null)
             ?: getString(R.string.default_device_name)
     }
@@ -1473,20 +1479,20 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
         /** The rows the buds' own answers support: [Rows.of]. */
         fun rowsOf(c: Context): Set<String> = Rows.of(c)
 
-        /** These buds' 3D effect comes from this phone's spatializer, not from the buds (PROTOCOL.md section 18). */
+        /** These buds' 3D effect comes from this phone's spatializer, not from the buds (OPPO-PROTOCOL.md section 18). */
         fun phoneSpatial(c: Context) =
             RowRules.phoneSpatial(ModelCatalog.current(c)?.json, Capabilities.commands(c)) &&
                 com.spizganed.quickbuds.bluetooth.PhoneSpatial.supported(c)
 
         /**
-         * Spatial audio as HeyMelody picks it (PROTOCOL.md §18): buds whose bitmap has `0x012A` (or a
+         * Spatial audio as HeyMelody picks it (OPPO-PROTOCOL.md §18): buds whose bitmap has `0x012A` (or a
          * model with head tracking) take a type through `0x0422`, the rest feature `0x1B`.
          */
         fun spatialByType(c: Context) =
             RowRules.spatialByType(ModelCatalog.current(c)?.json, Capabilities.commands(c))
 
         /**
-         * Our own key `spatialToggle` (realme Link data, PROTOCOL.md §18): spatial is feature `1B` alone and
+         * Our own key `spatialToggle` (realme Link data, OPPO-PROTOCOL.md §18): spatial is feature `1B` alone and
          * Hi-Res `18` alone, never written together, whatever the bitmap says.
          */
         fun spatialSwitchOnly(c: Context) = ModelCatalog.profile(c).spatialToggle
@@ -1496,7 +1502,7 @@ class MainActivity : Activity(), BudsConnectionManager.Listener {
             RowRules.spatialHeadTracking(ModelCatalog.current(c)?.json)
 
         /**
-         * `[VENDOR]` HeyMelody's "High-quality audio" screen on `hiRes` models (PROTOCOL.md §18): the row
+         * `[VENDOR]` HeyMelody's "High-quality audio" screen on `hiRes` models (OPPO-PROTOCOL.md §18): the row
          * picks the codec, and the switch (Hi-Res) is live only with LDAC or LHDC V5, as there.
          */
         fun codecPicker(c: Context) =

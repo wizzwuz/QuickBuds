@@ -23,7 +23,7 @@ import com.spizganed.quickbuds.protocol.Commands
 import com.spizganed.quickbuds.protocol.HearingCommands
 
 /**
- * Golden Sound (PROTOCOL.md §20): the on/off switch, the profiles kept on this phone (a tap applies
+ * Golden Sound (OPPO-PROTOCOL.md §20): the on/off switch, the profiles kept on this phone (a tap applies
  * one; the one on the buds is checked) and the hearing test. The buds' own profile is read on open
  * (`0x0115` / `0x011E`) and added to the list, so one made in HeyMelody shows up too.
  */
@@ -146,7 +146,7 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         ?.drop(1)?.map { e -> e.split(",").map { it.toFloat() }.toFloatArray() }
 
     private fun startTest() {
-        // Ear scan only where HeyMelody's model list has it (`earScan`, PROTOCOL.md §20).
+        // Ear scan only where HeyMelody's model list has it (`earScan`, OPPO-PROTOCOL.md §20).
         val scan = ModelCatalog.profile(this).hearingScan &&
             Capabilities.supports(this, OpoProtocol.CMD_GOLDEN_SCAN_DATA)
         testSheet = GoldenTestSheet(this, scan, { manager?.golden(*it) }) { r ->
@@ -212,15 +212,13 @@ class GoldenSoundActivity : Activity(), BudsConnectionManager.Listener {
         toggle.setFromBuds(v == 1)
     }
 
-    /** The engine applies a tap: the row says "Applying…" and its switch stays still. */
+    /** The engine applies a tap: its switch stays still, and a slow write says "Applying…" ([SettingRowFactory.applying]). */
     override fun onSettingBusy(key: Int, on: Boolean) {
         if (key != Feature.GOLDEN_SOUND) return
         toggle.isEnabled = !on
         val sub = SettingRowFactory.subtitle(this, toggleRow)
-        if (on) {
-            sub.setText(R.string.feature_applying)
-            return
-        }
+        SettingRowFactory.applying(sub, on)
+        if (on) return
         manager?.featureStates?.let { onFeatureStates(it) }
         sub.setText(R.string.row_golden_sub)
     }

@@ -21,7 +21,7 @@ object LogDecoder {
         0x812B to "Game sound", 0x812F to "Batch reply (answers follow as RX[batch])", 0x8132 to "Preferred device",
         0x8133 to "Tap sensitivity", 0x8134 to "Head gestures", 0x8200 to "Offered events", 0x8205 to "Notifications registered", 0x8201 to "One event registered",
         0x8427 to "Alert volume ack",
-        // Pushes and requests from the buds (PROTOCOL.md section 11), and our answers.
+        // Pushes and requests from the buds (OPPO-PROTOCOL.md section 11), and our answers.
         0x0500 to "Time request (answered)", 0x8500 to "Time answer", 0x050C to "App list request (answered)",
         0x850C to "App list answer", 0x051C to "Capabilities request (answered)", 0x851C to "Capabilities answer",
         0x051D to "Spatial mode request (answered: not known)", 0x851D to "Spatial mode answer",
@@ -83,26 +83,23 @@ object LogDecoder {
         var direction: Direction = Direction.STATUS
         var label: String? = null
 
-        if (msg.startsWith("TX[")) {
-            direction = Direction.TX
-            val bracketEnd = msg.indexOf(']')
-            if (bracketEnd > 2) {
-                label = msg.substring(3, bracketEnd)
-                hexPart = msg.substring(bracketEnd + 3) // skip "]: "
-            }
-        } else if (msg.startsWith("RX")) {
-            direction = Direction.RX
-            // Format: "RX: AA 08 ..." or "RX[batch]: AA 08 ..."
-            val bracketStart = msg.indexOf('[')
-            if (bracketStart >= 0) {
-                val bracketEnd = msg.indexOf(']')
-                if (bracketEnd > bracketStart) {
-                    label = msg.substring(bracketStart + 1, bracketEnd)
-                    hexPart = msg.substring(bracketEnd + 3) // skip "]: "
+        // Formats: "TX[label]: AA ..." (Kotlin engine), "TX: AA ... (text)" and "RX: AA ... (text)" (Rust engine),
+        // "RX[batch]: AA ...". Only a bracket right after the direction is a label: the text after the hex can hold
+        // brackets too.
+        val tx = msg.startsWith("TX[") || msg.startsWith("TX: ")
+        if (tx || msg.startsWith("RX[") || msg.startsWith("RX: ")) {
+            direction = if (tx) Direction.TX else Direction.RX
+            if (msg[2] == '[') {
+                val bracketEnd = msg.indexOf("]: ")
+                if (bracketEnd > 2) {
+                    label = msg.substring(3, bracketEnd)
+                    hexPart = msg.substring(bracketEnd + 3)
                 }
             } else {
-                hexPart = msg.substring(3) // skip "RX: "
+                hexPart = msg.substring(4)
             }
+            // The Rust engine's text after the hex: "(Query codec)".
+            hexPart = hexPart?.substringBefore(" (")
         } else {
             // Status messages (WEAR EVT/QRY, connection messages, etc.)
             // These are already human-readable — pass through.
@@ -279,7 +276,7 @@ object LogDecoder {
                 // it with the model's table (AncModes).
                 //
                 // The caveat, stated so the line is not over-trusted: the switch-list query
-                // (`02 01`) answers `02 <kind> <mask LE>` (PROTOCOL.md §14), a mask and
+                // (`02 01`) answers `02 <kind> <mask LE>` (OPPO-PROTOCOL.md §14), a mask and
                 // not a mode, so the name is only meaningful for the current-mode query.
                 val hex = OpoProtocol.bytesToHex(payload)
                 "ANC query response (0x810C): ${AncEventParser.describe(payload)} [$hex]"

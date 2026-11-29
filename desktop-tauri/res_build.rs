@@ -33,6 +33,7 @@ const STRINGS: &[&str] = &[
     "issue_hires_spatial_title", "issue_hires_spatial_body", "issue_hires_no_codec_title", "issue_hires_no_codec_body", "about_discord_desc", "reply_title",
     "app_name", "about_version", "about_tagline", "about_github", "about_kofi", "about_discord", "about_license_title", "about_license_body",
     "settings_about_title", "settings_about_sub", "settings_appearance", "settings_general", "settings_app", "theme_accent_sub",
+    "panel_corner_title", "panel_corner_sub", "panel_corner_auto", "panel_corner_tl", "panel_corner_tr", "panel_corner_bl", "panel_corner_br",
     "problem_title", "problem_sub", "problem_intro", "problem_model", "problem_category", "problem_description", "problem_description_hint", "problem_log_title", "problem_preview", "problem_send", "problem_sending", "problem_unsupported", "problem_supported_list", "problem_log_empty", "problem_cat_ui", "problem_cat_lag", "problem_cat_connection", "problem_cat_feature", "problem_cat_battery", "problem_cat_other", "crash_title",
     "report_title", "test_title", "test_sub", "test_ask_body", "test_ask_later", "test_intro", "test_start", "test_restart",
     "test_reconnecting", "test_failed", "test_section_check", "test_check_battery", "test_check_features", "test_check_states",
@@ -73,7 +74,7 @@ const STRINGS: &[&str] = &[
     "pnc_title", "pnc_sub", "pnc_wear", "pnc_stored_title", "pnc_stored_body", "pnc_use", "pnc_test_again", "pnc_test_title", "pnc_test_body", "pnc_start", "pnc_testing", "pnc_done", "pnc_failed", "pnc_retry", "pnc_fail_quiet", "pnc_fail_fit", "pnc_fail_wind", "pnc_fail_still", "pnc_fail_audio",
     "model_title", "model_auto", "model_detected", "model_not_detected",
     "dual_title", "dual_switch_sub", "dual_section_devices", "dual_section_all", "dual_connected", "dual_connected_this",
-    "dual_add_title", "dual_add_message", "dual_connect_q", "dual_disconnect_q", "dual_preferred", "dual_preferred_auto",
+    "dual_add_title", "dual_add_sub", "dual_add_message", "dual_connect_q", "dual_disconnect_q", "dual_preferred", "dual_preferred_auto",
     "dual_preferred_sub",
     "row_golden_title", "row_golden_sub", "golden_profiles", "golden_none", "golden_test_row", "golden_test_sub",
     "feature_applying", "feature_refused_missing", "feature_refused_now", "feature_not_changed", "feature_no_answer",
@@ -112,7 +113,7 @@ const STRINGS: &[&str] = &[
     "update_permission_title", "update_permission_body", "update_permission_action",
     "disconnect_title", "disconnect_body", "codec_dialog_deny",
     "crash_saved_to", "crash_share", "crash_share_title", "perm_title", "perm_body", "perm_action",
-    "about_privacy_reply", "issues_dialog_body", "issues_dialog_action",
+    "about_privacy_reply", "about_privacy_reset_sub", "about_privacy_reset_done", "issues_dialog_body", "issues_dialog_action",
     // The desktop tray menu.
     "tray_open", "tray_quit",
     // Desktop-only rows and the Tauri pages.

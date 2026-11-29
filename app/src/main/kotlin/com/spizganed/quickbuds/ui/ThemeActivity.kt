@@ -164,7 +164,7 @@ class ThemeActivity : Activity() {
                     fun refresh() { sheet.items(ThemeRes.GlassBg.values().map { bg ->
                         BottomSheetDialog.Item(getString(bg.nameRes), selected = bg == pick, onClick = { pick = bg; refresh() })
                     }) }
-                    sheet.title(getString(R.string.theme_glass_gradient)).dismissOnSelect(false)
+                    sheet.title(getString(R.string.theme_glass_gradient)).message(getString(R.string.glass_bg_sheet_body)).dismissOnSelect(false)
                         .confirm(getString(R.string.gesture_done)) {
                             sheet.close()
                             if (pick != ThemeRes.glassBg(this@ThemeActivity)) { ThemeRes.setGlassBg(this@ThemeActivity, pick); ThemeRes.recreateFaded(this@ThemeActivity) }
@@ -173,7 +173,8 @@ class ThemeActivity : Activity() {
                     refresh()
                     sheet.show()
                 }
-                SettingRowFactory.subtitle(this@ThemeActivity, bgRow).text = getString(current.nameRes)
+                SettingRowFactory.subtitle(this@ThemeActivity, bgRow).text =
+                    SettingRowFactory.described(getString(R.string.glass_bg_sheet_body), getString(current.nameRes))
                 if (childCount == 0) addView(bgRow) else SettingRowFactory.addRow(this, bgRow)
             }
             if (childCount == 0) visibility = View.GONE
@@ -210,7 +211,7 @@ class ThemeActivity : Activity() {
                 }
             ).apply { setPadding(dp(16f), dp(4f), dp(16f), dp(16f)) }
             val row = SettingRowFactory.build(
-                this, 0, R.string.theme_accent, 0, chevron, leading = swatch, minHeightDp = 54f
+                this, 0, R.string.theme_accent, R.string.theme_accent_row_sub, chevron, leading = swatch, minHeightDp = 54f
             ) {
                 // Unfolds or folds in place; the rest of the screen is not rebuilt.
                 accentOpen = !accentOpen

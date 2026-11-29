@@ -8,12 +8,8 @@ mod gesture_logic;
 mod hearing_logic;
 mod instance;
 mod home_logic;
-mod protocol;
 mod row_rules;
-mod profile;
-mod eq_logic;
 mod session;
-mod types;
 
 #[cfg(target_os = "linux")]
 mod blur;
@@ -29,7 +25,7 @@ mod update;
 #[cfg(target_os = "linux")]
 mod tray;
 
-pub use buds_core::{cmd, msg, wire};
+pub use buds_core::{cmd, msg, profile, protocol, types, wire};
 
 pub mod icons { include!(concat!(env!("OUT_DIR"), "/icons.rs")); }
 pub mod strings { include!(concat!(env!("OUT_DIR"), "/strings.rs")); }
@@ -67,7 +63,7 @@ fn wear_sensor_seen(s: &session::Snapshot) -> bool {
     let Some(id) = s.model.and_then(|m| m["id"].as_str()) else { return true };
     let mut seen = load_settings()["wear_seen"].clone();
     if seen[id] == true { return true; }
-    if !s.wear.iter().any(|w| matches!(w, 3 | 7)) { return false; }
+    if !s.wear.iter().any(|w| matches!(w, Some(3 | 7))) { return false; }
     seen[id] = true.into();
     save_setting("wear_seen", seen);
     true
@@ -216,13 +212,32 @@ static TRAY_AT: std::sync::Mutex<Option<(f64, f64)>> = std::sync::Mutex::new(Non
 /// Keeps the tray click point. The panel opens in the screen corner nearest to it (issue #46).
 pub fn tray_click(x: f64, y: f64) {
     // Some tray hosts send 0, 0 for every click: that is no point.
-    *TRAY_AT.lock().unwrap() = (x != 0.0 || y != 0.0).then_some((x, y));
+    let at = (x != 0.0 || y != 0.0).then_some((x, y));
+    // The log shows what the tray host sent, for a panel in the wrong corner (report #232).
+    session::log("NOTE", Vec::new(), Some(match at { Some((x, y)) => format!("TRAY CLICK: x={x} y={y}"), None => "TRAY CLICK: no position".into() }));
+    *TRAY_AT.lock().unwrap() = at;
 }
 
-/// The panel's corner as (left, top): the half of the screen with the tray click. With no click point, the bottom right.
+/// The panel's corner as (left, top) for App settings › Panel corner ([corner]). Automatic takes the half of the
+/// screen with the tray click.
 fn panel_corner(p: &WebviewWindow) -> (bool, bool) {
-    let Some((x, y)) = *TRAY_AT.lock().unwrap() else { return (false, false) };
-    corner_at(p, x, y).unwrap_or((false, false))
+    let half = TRAY_AT.lock().unwrap().and_then(|(x, y)| corner_at(p, x, y));
+    corner(load_settings()["panel_corner"].as_u64(), half)
+}
+
+/// The corner as (left, top). `setting`: 1 top left, 2 top right, 3 bottom left, 4 bottom right, else Automatic.
+/// `half`: the screen half of the tray click, when the host sent a point.
+/// With no point, Linux takes the top right. On Wayland only the bar knows where the icon is, and the hosts that send
+/// `Activate(0, 0)` are the Quickshell bars (Noctalia, DankMaterialShell). Their bar is at the top by default
+/// (report #232). KDE, GNOME and Waybar send the point. Windows always sends the point; its taskbar is at the bottom.
+fn corner(setting: Option<u64>, half: Option<(bool, bool)>) -> (bool, bool) {
+    match setting {
+        Some(1) => (true, true),
+        Some(2) => (false, true),
+        Some(3) => (true, false),
+        Some(4) => (false, false),
+        _ => half.unwrap_or((false, cfg!(target_os = "linux"))),
+    }
 }
 
 /// The SNI host sends the click in logical pixels, as GDK counts them.
@@ -285,7 +300,8 @@ fn hide_later(app: &AppHandle, label: &'static str, slot: &'static Slot) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(45));
-        if slot.gen.load(SeqCst) == gen { if let Some(w) = app.get_webview_window(label) { let _ = w.close(); } }
+        // `destroy`, not `close`: `close` emits CloseRequested, and the main window's handler turns that back into a hide.
+        if slot.gen.load(SeqCst) == gen { if let Some(w) = app.get_webview_window(label) { let _ = w.destroy(); } }
     });
 }
 
@@ -397,7 +413,7 @@ fn main() {
     #[cfg(target_os = "linux")]
     gtk::glib::set_prgname(Some("quickbuds"));
     let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
+        .invoke_handler(tauri::generate_handler![fit_panel, main_size, main_ready, open_main, quit, link::get_snapshot, link::get_log, link::send, link::get_strings, app::get_settings, app::set_setting, app::set_panel_corner, app::set_language, app::reset_install_id, app::open_url, app::set_autostart, app::update_check, app::update_install, app::report_preview, app::report_send, app::test_preview, app::js_log, app::crash_pending, app::crash_send, support::support_due, support::support_off])
         .setup(move |app| {
             if let Some(l) = instance { serve_instance(app.handle().clone(), l); }
             hearing::init(app.handle());
@@ -437,4 +453,27 @@ fn main() {
         // Closing the last window leaves the app in the tray; the Quit item exits with a code.
         if let RunEvent::ExitRequested { code: None, api, .. } = e { api.prevent_exit(); }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::corner;
+
+    #[test]
+    fn the_setting_wins_over_the_click() {
+        assert_eq!(corner(Some(1), Some((false, false))), (true, true));
+        assert_eq!(corner(Some(4), Some((true, true))), (false, false));
+    }
+
+    #[test]
+    fn automatic_takes_the_click_half() {
+        assert_eq!(corner(Some(0), Some((true, false))), (true, false));
+        assert_eq!(corner(None, Some((false, true))), (false, true));
+    }
+
+    #[test]
+    fn no_point_opens_at_the_top_right_on_linux() {
+        assert_eq!(corner(None, None), (false, cfg!(target_os = "linux")));
+        assert_eq!(corner(Some(0), None), (false, cfg!(target_os = "linux")));
+    }
 }

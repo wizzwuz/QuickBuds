@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 
 /**
- * The noise-control modes one model has and the `0x0404` bit of each (PROTOCOL.md §14).
+ * The noise-control modes one model has and the `0x0404` bit of each (OPPO-PROTOCOL.md §14).
  *
  * `[VENDOR]` HeyMelody's per-model list, `ancModes` in `assets/models.json`: a tree of
  * `{modeType, protocolIndex, childrenMode}`. A SET sends a mode's own `protocolIndex` as a bit;
@@ -108,6 +108,8 @@ class AncModes private constructor(
          * mode silently.
          */
         fun of(context: Context): AncModes {
+            // Soundcore: Off, Transparency and plain noise cancelling (one level), as the model has them.
+            if (Soundcore.active(context)) return parse(JSONArray(Soundcore.ancModes(context)))
             val model = ModelCatalog.current(context) ?: return if (Capabilities.productId(context) == null) BUDS4 else NONE
             cached?.let { if (it.first == model.id) return it.second }
             val modes = runCatching { model.profile.ancModes?.let { parse(it) } }.getOrNull() ?: NONE

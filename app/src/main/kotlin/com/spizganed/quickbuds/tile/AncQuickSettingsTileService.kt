@@ -13,7 +13,7 @@ import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.widget.WidgetStateStore
 
 /** Three-state Quick Settings cycle: ANC -> Normal -> Transparency -> ANC. */
-class AncQuickSettingsTileService : TileService() {
+class AncQuickSettingsTileService : com.spizganed.quickbuds.widget.TrackedTileService() {
 
     override fun onStartListening() {
         super.onStartListening()

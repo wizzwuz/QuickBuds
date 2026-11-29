@@ -7,7 +7,7 @@ import com.spizganed.quickbuds.protocol.EqState
 import com.spizganed.quickbuds.protocol.OpoProtocol
 
 /**
- * The equalizer of the linked buds (PROTOCOL.md §17): its state, the snapshot that paints the screen before a bind,
+ * The equalizer of the linked buds (OPPO-PROTOCOL.md §17): its state, the snapshot that paints the screen before a bind,
  * and the rules for quick picks. No socket and no Android here, so a test drives it with a fake clock and sender.
  *
  *  - Each write updates the state FIRST, then sends and re-reads. The replies land one by one and each repaints;
@@ -44,6 +44,9 @@ class Equalizer(
     @Volatile private var pickedAt = 0L
     /** Counts picks: a queued pick that a newer one replaced is not sent. */
     @Volatile private var pickSeq = 0
+
+    /** The state a link to [mac] starts from, as [onLinkUp] sets it. */
+    fun stateFor(mac: String?): EqState = if (mac != null) EqState.forLink(snapshot, mac) else state
 
     fun onLinkUp(mac: String?) {
         this.mac = mac

@@ -2,7 +2,7 @@
 
 # QuickBuds
 
-**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds.**
+**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds. Also controls Soundcore earbuds on Android.**
 
 Android · Windows · Linux
 
@@ -19,6 +19,7 @@ Android · Windows · Linux
 </div>
 
 QuickBuds is an open-source app for OnePlus, OPPO and realme earbuds. It replaces HeyMelody and realme Link.
+On Android, it also controls 40 Soundcore earbuds and headphones.
 It shows only the controls your model has. The phone has home screen widgets and Quick Settings tiles.
 The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](https://ko-fi.com/spizganed).
 
@@ -42,9 +43,11 @@ An APK from another site is genuine only with this signing certificate (SHA-256,
 
 ## Supported earbuds
 
-QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 49 of them.
+QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 50 of them.
 It works on any Android phone, not only on OnePlus, OPPO and realme phones.
 The full list: [MODELS.md](./docs/MODELS.md).
+QuickBuds also controls 40 Soundcore earbuds and headphones on Android ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
+The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-PLANS.md).
 
 ## Features
 
@@ -66,7 +69,8 @@ Details and how to turn it off: [PRIVACY.md](./docs/PRIVACY.md).
 ## For developers
 
 - [CONTRIBUTING.md](./docs/CONTRIBUTING.md): build, tests, translations and the rules.
-- [PROTOCOL.md](./docs/PROTOCOL.md): the wire format, each claim with its source.
+- [OPPO-PROTOCOL.md](./docs/OPPO-PROTOCOL.md): the OPPO, OnePlus and realme wire format, each claim with its source.
+- [SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md): the Soundcore wire format, ported from OpenSCQ30.
 - [ROADMAP.md](./docs/ROADMAP.md): the plan and the features decided against.
 - [PACKET-CAPTURE.md](./docs/PACKET-CAPTURE.md): how to capture the earbuds' traffic.
 
@@ -76,24 +80,22 @@ Everything to build and release QuickBuds is in this repository, except the sign
 
 The first protocol hints came from [OppoPodsManager](https://github.com/Zhaoyi-ya/OppoPodsManager),
 [Pods-Protocol-Reverse-Engineering](https://github.com/Star-ZER0/Pods-Protocol-Reverse-Engineering) and
-[OppoPods](https://github.com/Leaf-lsgtky/OppoPods). Today each fact in PROTOCOL.md rests on a capture, a device test
+[OppoPods](https://github.com/Leaf-lsgtky/OppoPods). Today each fact in OPPO-PROTOCOL.md rests on a capture, a device test
 or the vendor apps, studied for interoperability only. The PC app uses [Tauri](https://tauri.app) and
 [tray-icon](https://github.com/tauri-apps/tray-icon). Fonts: [Doto](https://github.com/oliverlalan/Doto) and
 [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License 1.1).
+The Soundcore support is a port of [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) by Kyle Scheuing (GPL-3.0). [lyyako](https://github.com/lyyako) tested it on the Space A40.
 
 ## License
 
 Copyright (C) 2026 spizganed
 
-QuickBuds has two licences:
+QuickBuds is under the GNU General Public License v3.0 or later. Everyone can use, study, change and share
+QuickBuds under this licence. It has no warranty. See [LICENSE](./LICENSE).
 
-- **Open source:** the GNU General Public License v3.0 or later. Everyone can use, study, change and share
-  QuickBuds under this licence. It has no warranty. See [LICENSE](./LICENSE).
-- **Commercial:** the copyright holder can license QuickBuds under other terms, for example for a company
-  that wants to build it into a closed-source product. To ask, open an issue on GitHub.
-
-Contributors keep the copyright of their work. They license it under both terms in the
-[Contributor License Agreement](./docs/CLA.md). The public source stays under the GPL.
+Code copied from another open source project keeps its copyright note and its licence. The credits list
+each of these projects. Contributors keep the copyright of their work and license it under the GPL in the
+[Contributor License Agreement](./docs/CLA.md).
 
 QuickBuds is an independent project. It is not affiliated with OnePlus, OPPO, realme, HeyTap or their
 affiliates. Those companies do not endorse or sponsor it. OnePlus, OPPO, realme, HeyMelody and the earbud
