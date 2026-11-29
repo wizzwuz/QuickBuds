@@ -906,7 +906,6 @@ class BudsConnectionManager(private val context: Context) {
             }
         }.start()
     }
-    }
 
     fun setPreferred(mac: String?) {
         rust?.let { it.command("preferred", "mac" to mac); return }
