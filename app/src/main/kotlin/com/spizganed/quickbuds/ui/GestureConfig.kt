@@ -183,6 +183,11 @@ enum class GestureAction(
     PREV_TRACK(R.string.gesture_action_prev, functionByte = 0x05, supportBit = 32),
     NEXT_TRACK(R.string.gesture_action_next, functionByte = 0x06, supportBit = 64),
     VOICE_ASSISTANT(R.string.gesture_action_assistant, functionByte = 0x03, supportBit = 1),
+    /**
+     * "Open app": the voice assistant function on the buds, and an app of the user's for this gesture
+     * ([AssistantGesture]). Offered on each row that offers [VOICE_ASSISTANT]; not in a `support` mask.
+     */
+    OPEN_APP(R.string.gesture_action_open_app, functionByte = 0x03),
     VOLUME_UP(R.string.gesture_action_volume_up, functionByte = 0x0B, supportBit = 8),
     VOLUME_DOWN(R.string.gesture_action_volume_down, functionByte = 0x0C, supportBit = 16),
     VOLUME(R.string.gesture_action_volume, functionByte = 0x07, supportBit = 1024),
@@ -201,7 +206,7 @@ enum class GestureAction(
     // key-function bind (`functionByte`, bind/unbind the gesture to "cycles ANC" at all) and the
     // mask ([GestureModel.holdMask], which modes it cycles through) — two separate commands on
     // purpose, so a failure in either is attributable, never merged into one "save".
-    ANC_ON(R.string.anc_section, R.string.gesture_action_anc_on_short, functionByte = 0x08, supportBit = 128, holdModeType = 5),
+    ANC_ON(R.string.gesture_action_anc_on, R.string.gesture_action_anc_on_short, functionByte = 0x08, holdModeType = 5),
     /** `[VENDOR]` "strong" / "weak" as top-level modes of their own (Buds Z2, Enco X). */
     ANC_HIGH(R.string.widget_mode_anc_high, R.string.anc_mode_high, functionByte = 0x08, holdModeType = 4),
     ANC_LOW(R.string.widget_mode_anc_low, R.string.anc_mode_low, functionByte = 0x08, holdModeType = 3),
@@ -222,12 +227,6 @@ enum class GestureAction(
         R.string.gesture_action_anc_off_short,
         functionByte = 0x08,
         holdModeType = 1
-    ),
-    CUSTOM_APP(
-        R.string.gesture_action_custom_app,
-        R.string.gesture_action_custom_app_short,
-        functionByte = 0x03,
-        supportBit = 16384
     );
 
     /** Label for the row summary — the short form when one is defined. */
@@ -330,7 +329,7 @@ class GestureModel private constructor(
     fun holdTypes(): List<Int> = GestureSide.values().map { holdType(it) }.distinct()
 
     /** A per-bud hold's non-noise choice that a key-function byte stands for. */
-    fun holdChoiceFor(fn: Int): GestureAction? = holdChoices.filter { it != HOLD_NOISE && it != HOLD_CUSTOM_APP }
+    fun holdChoiceFor(fn: Int): GestureAction? = holdChoices.filter { it != HOLD_NOISE }
         .map { bit -> GestureAction.values().first { it.supportBit == bit } }
         .firstOrNull { functionByte(it) == fn }
 
@@ -338,43 +337,6 @@ class GestureModel private constructor(
         private const val BUDS4 = "065414"
         /** The noise cycle's bit among [holdChoices]. */
         const val HOLD_NOISE = 128
-        /** Custom app choice for hold gestures. */
-        const val HOLD_CUSTOM_APP = 16384
-
-        /** Every tap gesture option available in the UI. */
-        val ALL_TAP_ACTIONS = listOf(
-            GestureAction.NONE,
-            GestureAction.PLAY_PAUSE,
-            GestureAction.PREV_TRACK,
-            GestureAction.NEXT_TRACK,
-            GestureAction.VOICE_ASSISTANT,
-            GestureAction.VOLUME_UP,
-            GestureAction.VOLUME_DOWN,
-            GestureAction.VOLUME,
-            GestureAction.SWITCH_TRACK,
-            GestureAction.SWITCH_DEVICE,
-            GestureAction.GAME_MODE,
-            GestureAction.ANC_ON,
-            GestureAction.CUSTOM_APP
-        )
-
-        /** Every hold option available in the UI. */
-        val ALL_HOLD_CHOICES = listOf(
-            HOLD_NOISE,
-            HOLD_CUSTOM_APP,
-            512,  // None
-            4,    // Play / Pause
-            32,   // Previous track
-            64,   // Next track
-            1,    // Voice assistant
-            8,    // Volume up
-            16,   // Volume down
-            1024, // Volume
-            2048, // Switch track
-            4096, // Switch device
-            8192  // Game mode
-        )
-
         /** `[VENDOR]` HeyMelody's option order (`f2769a`), limited to the options the app has. */
         private val ORDER = intArrayOf(512, 4, 32, 64, 1, 8, 16, 1024, 2048, 4096, 8192)
         private val EMPTY = GestureModel(emptyMap(), emptyMap(), emptyList(), false)
@@ -413,7 +375,12 @@ class GestureModel private constructor(
                     holdMin = entry.optInt("minSelected").takeIf { it > 0 }
                         ?: if (p.brand == "OnePlus" || longPressType != 0) 2 else 1
                 } else {
-                    rows[gesture] = ALL_TAP_ACTIONS
+                    val support = entry.optInt("options")
+                    val options = ORDER.filter { support and it != 0 }
+                        .map { bit -> GestureAction.values().first { it.supportBit == bit } }
+                        // "Open app" comes after Voice assistant: the same function on the buds.
+                        .flatMap { if (it == GestureAction.VOICE_ASSISTANT) listOf(it, GestureAction.OPEN_APP) else listOf(it) }
+                    if (options.isNotEmpty()) rows[gesture] = options
                 }
             }
             // `[VENDOR]` a callControl row is only a choice if it offers None (512); the others
@@ -422,10 +389,11 @@ class GestureModel private constructor(
             fun hasCall(action: Int) = (0 until call.length()).map { call.getJSONObject(it) }
                 .any { it.getInt("gesture") == action && it.optInt("options") and 512 != 0 }
             val onCall = OnCallGesture.values().filter { hasCall(it.callAction) }
-            val holdChoices = if (holdBits.isNotEmpty()) ALL_HOLD_CHOICES else ALL_HOLD_CHOICES.filter { it != HOLD_NOISE }
-            val perBud = longPressType != 0 || rows.containsKey(Gesture.TAP_HOLD)
+            // `[VENDOR]` order, without spy tap (8388608), which needs a phone-side feature.
+            val holdChoices = if (longPressType == 0) emptyList()
+                else intArrayOf(512, HOLD_NOISE, 1, 8192).filter { longPressType and it != 0 }
             return GestureModel(rows, holdBits, onCall, p.oldTrackBytes,
-                perBud, holdChoices, holdMin, levelBits, p.sharedHold, p.oneButton, p.bothHold)
+                longPressType != 0, holdChoices, holdMin, levelBits, p.sharedHold, p.oneButton, p.bothHold)
         }
 
         /**
@@ -501,10 +469,8 @@ object GestureConfigStore {
     }
 
     fun load(context: Context, side: GestureSide, gesture: Gesture): List<GestureAction> {
-        val sp = prefs(context)
-        val rawPref = sp.getString(key(context, side, gesture), null)
-            ?: if (gesture == Gesture.TAP_HOLD) sp.getString("gesture_SHARED_TAP_HOLD", null) else null
-        val raw = rawPref ?: return defaultFor(gesture)
+        val raw = prefs(context).getString(key(context, side, gesture), null)
+            ?: return defaultFor(gesture)
         if (raw.isEmpty()) return emptyList()
         // Unknown names are dropped rather than crashing, so a value written by a
         // future version of this enum cannot brick the screen.
@@ -524,26 +490,6 @@ object GestureConfigStore {
             .apply()
     }
 
-    fun getCustomApp(context: Context, side: GestureSide, gesture: Gesture): String? =
-        prefs(context).getString(key(context, side, gesture) + "_custom_app", null)
-
-    fun getCustomAppLabel(context: Context, side: GestureSide, gesture: Gesture): String? =
-        prefs(context).getString(key(context, side, gesture) + "_custom_app_label", null)
-
-    fun saveCustomApp(context: Context, side: GestureSide, gesture: Gesture, packageName: String, label: String) {
-        prefs(context).edit()
-            .putString(key(context, side, gesture) + "_custom_app", packageName)
-            .putString(key(context, side, gesture) + "_custom_app_label", label)
-            .apply()
-    }
-
-    fun clearCustomApp(context: Context, side: GestureSide, gesture: Gesture) {
-        prefs(context).edit()
-            .remove(key(context, side, gesture) + "_custom_app")
-            .remove(key(context, side, gesture) + "_custom_app_label")
-            .apply()
-    }
-
     /**
      * Summary of a binding, for the row's right-hand value.
      *
@@ -551,22 +497,10 @@ object GestureConfigStore {
      * what a gesture does, and up to four actions are joined into it. Full names made
      * it wrap, and a wrapped value made the row taller than its neighbours.
      */
-    fun describe(
-        context: Context,
-        side: GestureSide? = null,
-        gesture: Gesture? = null,
-        actions: List<GestureAction>
-    ): String = when {
-        actions.contains(GestureAction.CUSTOM_APP) -> {
-            val label = if (side != null && gesture != null) getCustomAppLabel(context, side, gesture) else null
-            if (!label.isNullOrEmpty()) "${context.getString(R.string.gesture_action_custom_app)}: $label"
-            else context.getString(R.string.gesture_action_custom_app)
-        }
+    fun describe(context: Context, actions: List<GestureAction>): String = when {
         actions.isEmpty() -> context.getString(R.string.gesture_not_set)
         else -> actions.joinToString(", ") { context.getString(it.summaryLabelRes()) }
     }
-
-    fun describe(context: Context, actions: List<GestureAction>): String = describe(context, null, null, actions)
 
     /**
      * The slot a (side, gesture) binding actually lives in on the buds — NOT restricted to
@@ -603,13 +537,19 @@ object GestureConfigStore {
      */
     fun syncFromDevice(context: Context, table: KeyFunctionParser.Table) {
         val model = GestureModel.of(context)
+        // The earlier version had one app for every voice assistant gesture: each such gesture takes it.
+        val legacy = AssistantGesture.takeLegacy(context)
         for (side in GestureSide.values()) {
             for ((gesture, options) in model.rows) {
                 if (gesture == Gesture.TAP_HOLD) continue
-                if (load(context, side, gesture) == listOf(GestureAction.CUSTOM_APP)) continue
                 val entry = deviceEntryFor(table, side, gesture.keyFnAction) ?: continue
-                val action = options.firstOrNull { model.functionByte(it) == entry.function }
+                var action = options.firstOrNull { model.functionByte(it) == entry.function }
                     ?: continue
+                // The voice assistant function is "Open app" when this gesture has an app.
+                if (action == GestureAction.VOICE_ASSISTANT && GestureAction.OPEN_APP in options) {
+                    if (legacy != null && AssistantGesture.app(context, side, gesture) == null) AssistantGesture.setApp(context, side, gesture, legacy)
+                    if (AssistantGesture.app(context, side, gesture) != null) action = GestureAction.OPEN_APP
+                }
                 save(context, side, gesture, listOf(action))
             }
         }
@@ -634,10 +574,12 @@ object GestureConfigStore {
         val model = GestureModel.of(context)
         if (model.perBudHold) {
             for (side in GestureSide.values()) {
-                if (load(context, side, Gesture.TAP_HOLD) == listOf(GestureAction.CUSTOM_APP)) continue
                 val fn = deviceEntryFor(table, side, Gesture.TAP_HOLD.keyFnAction)?.function ?: continue
-                val actions = if (fn == 0x08) model.holdActions(masks[model.holdType(side)] ?: continue)
+                var actions = if (fn == 0x08) model.holdActions(masks[model.holdType(side)] ?: continue)
                     else listOfNotNull(model.holdChoiceFor(fn))
+                // The voice assistant function is "Open app" when the hold has an app.
+                if (actions == listOf(GestureAction.VOICE_ASSISTANT) && AssistantGesture.app(context, side, Gesture.TAP_HOLD) != null)
+                    actions = listOf(GestureAction.OPEN_APP)
                 if (actions.isNotEmpty()) save(context, side, Gesture.TAP_HOLD, actions)
             }
             return
@@ -646,12 +588,9 @@ object GestureConfigStore {
             deviceEntryFor(table, it, Gesture.TAP_HOLD.keyFnAction)?.function == 0x08
         }
         if (!bound) {
-            if (load(context, GestureSide.LEFT, Gesture.TAP_HOLD) != listOf(GestureAction.CUSTOM_APP)) {
-                save(context, GestureSide.LEFT, Gesture.TAP_HOLD, emptyList())
-            }
+            save(context, GestureSide.LEFT, Gesture.TAP_HOLD, emptyList())
             return
         }
-        if (load(context, GestureSide.LEFT, Gesture.TAP_HOLD) == listOf(GestureAction.CUSTOM_APP)) return
         val actions = model.holdActions(masks[OpoProtocol.HOLD_TYPE_SHARED] ?: return)
         if (actions.isNotEmpty()) save(context, GestureSide.LEFT, Gesture.TAP_HOLD, actions)
     }

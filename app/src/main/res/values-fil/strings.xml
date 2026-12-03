@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Pinapataas ang bitrate at sampling rate, hanggang 192 kHz</string>
     <string name="row_hires_sub_off">Karaniwang bitrate at sampling rate (48 kHz)</string>
     <string name="row_hires_sub_codec">%1$s ang ginagamit ng telepono. Para sa buong epekto, piliin ang %2$s sa mga setting ng Bluetooth ng telepono</string>
+    <string name="row_hires_sub_pc">Nagpe-play ang computer ng %1$s. Kailangan ng high-quality audio ang LHDC o LDAC, na hindi ginagamit ng computer na ito sa mga earbud na ito.</string>
     <string name="hires_needs_codec">Piliin muna ang %2$s para sa mga earbud na ito sa mga setting ng Bluetooth ng telepono. %1$s ang ginagamit ng telepono ngayon.</string>
     <string name="codec_dialog_title">Muling kokonekta ang earbuds</string>
     <string name="codec_dialog_accept">Tanggapin</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">I-pause kapag tulog</string>
     <string name="row_sleep_sub">Hinihinto ang musika kapag nakatulog ka</string>
     <string name="row_lost_title">Paalala sa pagkawala</string>
+    <string name="row_lost_title_experimental">Paalala sa pagkawala (eksperimental)</string>
     <string name="row_lost_sub">Nagpapaalala kapag maaaring mawala ang isang earbud</string>
     <string name="row_find_phone_title">Hanapin ang phone</string>
     <string name="row_find_phone_sub">Pinapatunog ng isang galaw sa earbud ang phone na ito</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Nakaraang track</string>
     <string name="gesture_action_next">Susunod na track</string>
     <string name="gesture_action_assistant">Voice assistant</string>
+    <string name="gesture_action_open_app">Buksan ang app</string>
+    <string name="gesture_open_app_named">Buksan ang %1$s</string>
+    <string name="open_app_hint">Bubuksan ng kilos ang app na ito. I-tap ito nang isang beses at piliin ang QuickBuds gamit ang “Palagi” sa dialog ng system. Kung ibang app ang bumukas, i-clear ang mga default nito sa mga setting ng system.</string>
     <string name="gesture_action_game">Game mode</string>
     <string name="gesture_action_volume">Kontrol ng volume</string>
     <string name="gesture_action_switch_track">Lumipat ng track</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">May earbud na natanggal. Isuot ang dalawa at subukang muli.</string>
     <string name="golden_scan_failed">Hindi natapos ang ear scan. Subukang muli.</string>
     <string name="golden_refused">Hindi sinimulan ng earbuds ang test. Subukang muli.</string>
+    <string name="test_busy_other_device">Abala ang earbuds mo sa ibang nakakonektang device. I-pause ang audio nito o i-disconnect ito, saka subukan ulit.</string>
     <string name="golden_again">Subukang muli</string>
     <string name="golden_boost">Pagpapalakas</string>
     <string name="pnc_title">Personalized noise cancellation</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Hindi nakakonekta</string>
     <string name="dual_connect_q">Ikonekta ang %1$s?</string>
     <string name="dual_disconnect_q">Idiskonekta ang %1$s?</string>
+    <string name="dual_forget_body">Aalisin ng earbuds ang device na ito. Para magamit ulit, i-pair ito ulit.</string>
     <string name="dual_preferred">Paboritong device</string>
     <string name="dual_preferred_auto">Awtomatiko</string>
     <string name="dual_preferred_sub">Kapag abot-kaya, dito unang kumokonekta ang earbuds.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Asul</string>
     <string name="sc_color_purple">Lila</string>
     <string name="sc_color_white">Puti</string>
-    <string name="settings_engine_title">Bagong engine</string>
-    <string name="settings_engine_sub">Ang bagong engine ang kumokontrol sa earbuds. I-off ito kung may gumagana nang mas malala; gagamitin ng app ang luma. Epektibo sa susunod na connect. Laging ginagamit ito ng Soundcore earbuds.</string>
-    <string name="sc_find_sub">Magpatugtog ng tono sa isang earbud</string>
-    <string name="sc_find_hint">Ang phone ay nagpapatugtog ng beep sa earbud na pipiliin mo. Alisin muna ang earbuds.</string>
+    <string name="sc_find_sub">Magpatugtog ng tono sa earbuds</string>
+    <string name="sc_find_hint">Ang phone ay nagpapatugtog ng beep sa earbud na pipiliin mo. Alisin muna ang earbuds. Lumalakas ang beep bawat segundo.</string>
+    <string name="sc_find_both">Pareho</string>
+    <string name="sc_hearid_prepare">Pumunta sa tahimik na lugar, ihinto ang anumang audio at isuot ang dalawang earbud. Bawat tainga ay makakarinig ng 9 na tono. Sagutin sa bawat isa kung naririnig mo ito.</string>
+    <string name="sc_hearid_step">Tono %1$d sa %2$d. Naririnig mo ba?</string>
+    <string name="sc_hearid_yes">Naririnig ko</string>
+    <string name="sc_hearid_no">Hindi ko naririnig</string>
+    <string name="sc_hearid_vary">Masyadong magkaiba ang dalawang resulta sa 1 kHz. Subukan ulit sa mas tahimik na lugar.</string>
+    <string name="lowbat_title">Babala sa mahinang baterya</string>
+    <string name="lowbat_main_sub">Magbabala nang isang beses kapag humina ang earbuds</string>
+    <string name="lowbat_buds">Antas ng earbuds</string>
+    <string name="lowbat_buds_sub">Magbabala kapag umabot sa antas na ito ang mas mahinang earbud</string>
+    <string name="lowbat_notif">Notification</string>
+    <string name="lowbat_notif_sub">Magpakita ng mensahe kapag mahina ang antas</string>
+    <string name="lowbat_sound">Tunog</string>
+    <string name="lowbat_sound_sub">Magpatugtog ng tunog sa earbuds</string>
+    <string name="lowbat_tone">Tunog ng babala</string>
+    <string name="lowbat_default_tone">Default na tono</string>
+    <string name="lowbat_play">I-play</string>
+    <string name="lowbat_choose">Pumili ng audio file</string>
+    <string name="lowbat_reset">Gamitin ang default na tono</string>
+    <string name="lowbat_msg_buds">Mahina ang baterya ng earbuds: %1$d %%</string>
+    <string name="fall_msg">Maaaring nahulog ang isang earbud. Tingnan ang iyong earbuds ngayon.</string>
 </resources>

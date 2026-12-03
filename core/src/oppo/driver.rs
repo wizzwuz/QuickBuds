@@ -15,6 +15,7 @@ use crate::cmd;
 use crate::feature_sync::{Confirm, FeatureSync, Operation, Out, ToastKind};
 use crate::model::{Common, Level, Wear};
 use crate::oppo::eq_logic;
+pub use crate::driver::Effect;
 use crate::oppo::profile::Profile;
 use crate::oppo::protocol::{answer_for, decode, Framer};
 use crate::oppo::types::*;
@@ -54,6 +55,14 @@ pub enum Cmd {
     /// Game equalizer (feature `21`): the switch, then the state the phone's app watcher sends. The desktop
     /// has no app detection, so a switch that is on means a game app is open.
     GameEq(bool),
+    /// `0x0420 01 <state>` only: the phone's app watcher saw a game app come (true) or go.
+    GameEqState(bool),
+    /// `0x0407`: volume enhancer, write only.
+    VolumeEnhancer(bool),
+    /// `0x0114`: the codec again; the phone can switch codec after the connect.
+    CodecRead,
+    /// `0x0132`: the preferred device again.
+    PreferredRead,
     /// `0x0422`: 0 off, 1 fixed, 2 head tracking, then the read-back.
     SpatialType(u8),
     /// `0x041A` codec and Hi-Res; the buds restart and the link comes back by itself.
@@ -73,8 +82,8 @@ pub enum Cmd {
     Dual(bool),
     /// Dual connection opened: the device list, the status, and the preferred device if shown.
     DualReads(bool),
-    /// Connect (true) or disconnect another device on the list.
-    ConnectDevice([u8; 6], bool),
+    /// Connect, disconnect or forget another device on the list; the list is read back after.
+    DeviceAct([u8; 6], cmd::DeviceAct),
     /// None = automatic.
     Preferred(Option<[u8; 6]>),
     /// Controls opened: the gesture table and the hold cycles of these noise types.
@@ -133,6 +142,9 @@ pub struct Snapshot {
     pub bass_bands: [Option<i8>; 3],
     /// `0x810D`: every feature id the buds listed, with its value.
     pub features: Vec<(u8, u8)>,
+    /// A `0x810D` reply arrived on this link. Until then [`Snapshot::features`] is empty because nothing is read,
+    /// not because the buds have no switches: the phone keeps its saved reply.
+    pub features_read: bool,
     pub alert_volume: Option<u8>,
     /// (level, the buds' default)
     pub tap_level: Option<(u8, u8)>,
@@ -234,23 +246,6 @@ pub struct EqSaved {
     pub custom: Vec<Preset>,
 }
 
-/// What the shell does for the driver, in order.
-pub enum Effect {
-    /// Write these bytes to the socket.
-    Send(Vec<u8>),
-    /// One packet log line: "TX", "RX", "DISCARDED RX" or "NOTE" (words only, no bytes).
-    Log { dir: &'static str, bytes: Vec<u8>, human: Option<String> },
-    /// The [`Snapshot`] changed: show it.
-    State,
-    /// A hearing profile reply or push, for the hearing page.
-    Hearing(HearingEv),
-    /// Store this setting (`Value::Null` removes it).
-    Save(&'static str, Value),
-    /// The init sequence is done.
-    Ready,
-    /// Find phone (realme, model flag `findPhone`): true rings the phone, false stops it.
-    FindPhone(bool),
-}
 
 /// One entry of the step queue.
 enum Step {
@@ -347,6 +342,8 @@ pub struct Driver {
     last_battery: Option<(String, [Option<(u8, bool)>; 3])>,
     /// The time of the next battery read; None before the init sequence ends.
     poll_at: Option<u64>,
+    /// The last wear report had the fall flag: [`Effect::Fallen`] comes once for each fall.
+    fallen: bool,
 }
 
 impl Driver {
@@ -356,7 +353,7 @@ impl Driver {
             engine: FeatureSync::default(), wire: HashMap::new(), busy: Vec::new(), notice: None, last_tick: 0,
             framer: Framer::default(), seq: 0, level: None, holds: Vec::new(), feature_writes: HashMap::new(),
             eq_hold: Default::default(), steps: VecDeque::new(), wait_until: None, pending: Vec::new(), now: 0,
-            link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None,
+            link_case: None, case_hidden: false, stand_in: None, last_battery: None, poll_at: None, fallen: false,
         }
     }
 
@@ -401,6 +398,7 @@ impl Driver {
         self.level = None;
         self.holds.clear();
         self.feature_writes.clear();
+        self.fallen = false;
         self.eq_hold = Default::default();
         self.steps.clear();
         self.wait_until = None;
@@ -452,7 +450,12 @@ impl Driver {
         self.steps.clear();
         self.wait_until = None;
         self.pending.clear();
-        self.s = Snapshot { busy: self.busy.clone(), notice: self.notice, ..Default::default() };
+        // The rows of the last buds stay, dimmed by the app, until other buds connect. `features_read` goes, so the
+        // phone keeps its saved reply.
+        let last = std::mem::take(&mut self.s);
+        self.s = Snapshot { busy: self.busy.clone(), notice: self.notice, detected: last.detected, model: last.model,
+            manual: last.manual, modes: last.modes, caps: last.caps, features: last.features, firmware: last.firmware,
+            ..Default::default() };
         self.out.push(Effect::State);
         std::mem::take(&mut self.out)
     }
@@ -531,7 +534,13 @@ impl Driver {
             if self.feature_writes.len() > 16 { self.feature_writes.clear(); }
             self.feature_writes.insert(seq, payload[0]);
         }
-        self.out.push(Effect::Log { dir: "TX", bytes: p.clone(), human: describe_tx(cmd, payload) });
+        let mut human = describe_tx(cmd, payload);
+        // A mode write names the model's mode for its bit.
+        if let (CMD_SET_ANC, [1, 1, bits @ ..]) = (cmd, payload) {
+            let bit = bits.iter().rev().fold(0u32, |v, &b| v << 8 | b as u32).trailing_zeros() as u8;
+            if let Some(name) = self.s.modes.name_of_bit(bit) { human = Some(format!("Set ANC {name} (bit {bit})")); }
+        }
+        self.out.push(Effect::Log { dir: "TX", bytes: p.clone(), human });
         self.out.push(Effect::Send(p));
     }
 
@@ -708,7 +717,14 @@ impl Driver {
     fn frame(&mut self, p: &[u8], unix: u32) -> bool {
         let mut changed = false;
         let e = decode(p);
-        let human = e.as_ref().map(describe).or_else(|| describe_other(p));
+        let human = match &e {
+            // The model's mode name for a mode report, and the state of a low-latency push.
+            Some(Event::AncRaw(raw)) => self.s.modes.mode_for_raw(*raw, self.level.as_deref())
+                .map(|m| format!("ANC {m} (bit {})", raw.trailing_zeros())),
+            Some(Event::GameMode(pl)) => game_on(pl, self.settings.product_id.as_deref())
+                .map(|on| format!("Low latency push: {}", if on { "on" } else { "off" })),
+            _ => None,
+        }.or_else(|| e.as_ref().map(describe)).or_else(|| describe_other(p));
         // Some buds drop the link a few seconds after an unanswered request (issue #2: the time request).
         let answer = answer_for(p, unix).map(|a| (a, seq_of(p)));
         // A refused ANC write (status 14 with no bud in an ear): read the real mode back (OPPO-PROTOCOL.md section 14).
@@ -739,13 +755,23 @@ impl Driver {
         // The all-zero wear push comes just before a lid close drops the link (OPPO-PROTOCOL.md section 13): read the
         // case level now, so the last level is not 0 or blank.
         if cmd_of(p) == EVT_PUSH && self.s.caps.supports(CMD_QUERY_BATTERY) {
-            if let Some(Event::Wear(v)) = &e {
+            if let Some(Event::Wear(v, _)) = &e {
                 let zero = |i: u8| v.iter().any(|&(k, st)| k == i && st == 0);
                 if zero(1) && zero(2) && zero(3) {
                     self.note("battery on lid close".into());
                     self.send(CMD_QUERY_BATTERY, None, &[]);
+                    self.out.push(Effect::LidClose);
                 }
             }
+        }
+        // Fall detection: the buds set wear bit 3 while switch `16` is on (OPPO-PROTOCOL.md section 13).
+        if let Some(Event::Wear(_, fallen)) = &e {
+            let on = self.s.features.iter().any(|&(id, v)| id == FEATURE_LOST_REMINDER && v != 0);
+            if *fallen && !self.fallen && on {
+                self.note("FALLEN: wear bit 3".into());
+                self.out.push(Effect::Fallen);
+            }
+            self.fallen = *fallen;
         }
         // Find phone (realme): `0x0502 05` rings the phone, `06` stops it. HeyMelody models use 0x0502 for the
         // camera, so only a model with the `findPhone` flag acts on it (OPPO-PROTOCOL.md section 11).
@@ -790,6 +816,16 @@ impl Driver {
         // The value a report may set for a switch: the one just written wins while it is held.
         let held = |id: u8, v: bool| holds.iter().find(|h| h.0 == id).map_or(v, |h| h.1);
         let s = &mut self.s;
+        // A status read reply counts only for the ids it asked. Some firmware runs past its own table and answers
+        // memory bytes as more ids (realme Buds Air 3 Neo, report 126): those are not features.
+        let e = match e {
+            Event::Features(f) => {
+                s.features_read = true;
+                let asked = status_query(s.model);
+                Event::Features(f.into_iter().filter(|x| asked.contains(&x.0)).collect())
+            }
+            e => e,
+        };
         match e {
             Event::Caps(c) => s.caps = c,
             Event::ProductId(id) => {
@@ -822,6 +858,7 @@ impl Driver {
                 let case_cell = v.iter().find(|c| c.0 == 3).map(|c| c.1);
                 if case_cell.is_some() || clear { self.link_case = case_cell; }
                 self.case_hidden = clear && case_cell.is_none();
+                if matches!(self.link_case, None | Some(0)) && !self.case_hidden { self.out.push(Effect::CaseUnknown); }
                 for (i, level, charging) in v {
                     if !(1..=3).contains(&i) { continue; }
                     // Level 0 is "not known" (a closed case). The case then shows its last real level.
@@ -838,7 +875,7 @@ impl Driver {
                     }
                 }
             }
-            Event::Wear(v) => for (i, st) in v {
+            Event::Wear(v, _) => for (i, st) in v {
                 if (1..=3).contains(&i) { s.wear[i as usize - 1] = Some(st); }
             },
             Event::AncRaw(raw) => match s.modes.mode_for_raw(raw, self.level.as_deref()) {
@@ -855,6 +892,8 @@ impl Driver {
             Event::TapPush(l) => s.tap_level = Some((l, s.tap_level.map_or(0, |t| t.1))),
             Event::GameSound(t, all) => s.game_sound = Some((t, all)),
             Event::HeadMotion(t) => s.head_motion = Some(t),
+            // The state does not change: the shell learns which gesture fired.
+            Event::Button { side, act, func } => { self.out.push(Effect::Gesture { side, act, func }); return false }
             Event::SmartLevel(m) => s.smart_level = (m != 0).then(|| s.modes.level_for_bit(m.trailing_zeros() as u8)).flatten().map(Into::into),
             Event::SpatialType(t) => s.spatial_type = Some(t),
             Event::Codec(c) => s.codec = Some(c),
@@ -977,7 +1016,18 @@ impl Driver {
                 }
                 st
             }
-            Cmd::ConnectDevice(mac, on) => vec![tx(cmd::device_connect(mac, on))],
+            Cmd::DeviceAct(mac, act) => {
+                let f = if act == cmd::DeviceAct::Forget { "unpairDevice" } else { "connectDisconnectDevice" };
+                let caps = &self.s.caps;
+                let p = Profile(self.s.model);
+                let frame = match device_route(p.dual_device(f), p.device_action(), |c| caps.supports(c)) {
+                    Some(CMD_MULTI_CONNECT) => cmd::device_manager(mac, act),
+                    Some(_) => cmd::device_action(mac, act),
+                    None => return vec![],
+                };
+                // A connect takes the buds a few seconds; the push `0204 06` shows it. The read shows a refused write.
+                vec![tx(frame), Step::Wait(800), tx(cmd::devices_read())]
+            }
             Cmd::Preferred(mac) => vec![tx(cmd::preferred_set(mac)), Step::Wait(250), tx(cmd::preferred_read())],
             // As `writeThenRead`: shown at once, then read back.
             Cmd::GameSoundType(t) => {
@@ -996,6 +1046,10 @@ impl Driver {
                 vec![Step::Emit, tx(cmd::spatial(t)), Step::Wait(400), tx(cmd::spatial_read())]
             }
             Cmd::Codec(c, hires) => vec![tx(cmd::codec(c, hires))],
+            Cmd::GameEqState(on) => vec![tx(cmd::game_eq(on))],
+            Cmd::VolumeEnhancer(on) => vec![tx(cmd::volume_enhancer(on))],
+            Cmd::CodecRead => if self.s.caps.supports(CMD_QUERY_CODEC) { vec![tx(cmd::codec_read())] } else { vec![] },
+            Cmd::PreferredRead => if self.s.caps.supports(CMD_QUERY_PREFERRED) { vec![tx(cmd::preferred_read())] } else { vec![] },
             Cmd::HeadMotion(t) => {
                 self.s.head_motion = Some(t);
                 vec![Step::Emit, tx(cmd::head_gesture(t)), Step::Wait(400), tx(cmd::head_gesture_read())]

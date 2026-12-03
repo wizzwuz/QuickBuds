@@ -98,11 +98,12 @@ pub fn decode(p: &[u8]) -> Option<Event> {
             Event::Firmware(v.join("."))
         }
         Inbound::Battery(cells) => Event::Battery(cells.into_iter().map(|c| (c.part, c.level, c.charging)).collect()),
-        Inbound::Wear(v) => Event::Wear(v),
+        Inbound::Wear(v, fallen) => Event::Wear(v, fallen),
         Inbound::Anc(Anc::Mode(m)) => Event::AncRaw(m),
         Inbound::Anc(Anc::Smart(m)) => Event::SmartLevel(m),
         // The push `03 02 ...` is the echo of our own mask write: only the reply counts.
         Inbound::Anc(Anc::HoldCycle { kind, mask }) if cmd != EVT_PUSH => Event::HoldMask(kind, mask),
+        Inbound::Gesture { side, act, func, .. } => Event::Button { side, act, func },
         Inbound::Gestures(b) => Event::KeyFunctions(b.into_iter().map(|x| [x.dev, x.button, x.act, x.func]).collect()),
         Inbound::Features(f) => Event::Features(f),
         Inbound::FeaturePush(f) => Event::FeaturePush(f.into_iter().collect()),
@@ -272,10 +273,10 @@ mod tests {
 
     #[test]
     fn status_query_per_model() {
-        // Buds 4: HeyMelody's captured list, plus both game-mode ids, sorted, as the phone asks (`RowRules.askQuery`).
-        // Enco Buds2: the short list that keeps their link up (issue #5).
+        // Buds 4: HeyMelody's captured list with the lost reminder (16, a test), plus both game-mode ids, sorted, as
+        // the phone asks (`RowRules.askQuery`). Enco Buds2: the short list that keeps their link up (issue #5).
         let buds4 = find_model(Some("065414"), None);
-        assert_eq!(status_query(buds4), [10, 0x04, 0x05, 0x06, 0x0B, 0x11, 0x18, 0x1B, 0x1C, 0x1D, 0x28]);
+        assert_eq!(status_query(buds4), [11, 0x04, 0x05, 0x06, 0x0B, 0x11, 0x16, 0x18, 0x1B, 0x1C, 0x1D, 0x28]);
         assert_eq!(status_query(find_model(Some("064810"), None)), [3, 0x05, 0x06, 0x28]);
     }
 
@@ -333,7 +334,7 @@ mod tests {
         assert_eq!(answer_for(&build_packet(0x0600, 9, &[]), 0), Some((0x8600, vec![1])));
         assert_eq!(answer_for(&build_packet(0x8105, 9, &[0]), 0), None);
         let push = build_packet(EVT_PUSH, 7, &[2, 3, 1, 7, 2, 7, 3, 4]);
-        assert!(matches!(decode(&push), Some(Event::Wear(w)) if w == [(1, 7), (2, 7), (3, 4)]));
+        assert!(matches!(decode(&push), Some(Event::Wear(w, false)) if w == [(1, 7), (2, 7), (3, 4)]));
     }
 
     #[test]
@@ -360,7 +361,7 @@ mod tests {
         assert!(matches!(decode(&build_packet(0x8134, 1, &[0, 1])), Some(Event::HeadMotion(1))));
         assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[3, 4, 1, 0x20, 0])), Some(Event::SmartLevel(0x20))));
         assert!(matches!(decode(&build_packet(0x810C, 1, &[0, 4, 1, 0x40])), Some(Event::SmartLevel(0x40))));
-        assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[2, 2, 1, 0x0F, 2, 4])), Some(Event::Wear(w)) if w == [(1, 7), (2, 4)]));
+        assert!(matches!(decode(&build_packet(EVT_PUSH, 1, &[2, 2, 1, 0x0F, 2, 4])), Some(Event::Wear(w, true)) if w == [(1, 7), (2, 4)]));
         assert_eq!(game_on(&[5, 1], None), Some(true));
         assert_eq!(game_on(&[5, 1, 0, 0], Some("062410")), Some(false));
         assert_eq!(game_on(&[5, 0, 0, 1], Some("062410")), Some(true));

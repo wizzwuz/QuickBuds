@@ -39,6 +39,7 @@
     <string name="row_hires_sub">বিটরেট ও স্যাম্পলিং রেট বাড়ায়, 192 kHz পর্যন্ত</string>
     <string name="row_hires_sub_off">সাধারণ বিটরেট ও স্যাম্পলিং রেট (48 kHz)</string>
     <string name="row_hires_sub_codec">ফোন %1$s বাজাচ্ছে। পুরো প্রভাবের জন্য ফোনের ব্লুটুথ সেটিংসে %2$s বেছে নিন</string>
+    <string name="row_hires_sub_pc">কম্পিউটার %1$s চালায়। উচ্চ মানের অডিওর জন্য LHDC বা LDAC দরকার, যা এই কম্পিউটার এই ইয়ারবাডের সাথে ব্যবহার করে না।</string>
     <string name="hires_needs_codec">প্রথমে ফোনের ব্লুটুথ সেটিংসে এই ইয়ারবাডসের জন্য %2$s বেছে নিন। ফোন এখন %1$s বাজাচ্ছে।</string>
     <string name="codec_dialog_title">ইয়ারবাড আবার সংযুক্ত হবে</string>
     <string name="codec_dialog_accept">গ্রহণ করুন</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">ঘুমালে বিরতি</string>
     <string name="row_sleep_sub">ঘুমিয়ে পড়লে গান থামায়</string>
     <string name="row_lost_title">হারানোর সতর্কতা</string>
+    <string name="row_lost_title_experimental">হারানোর সতর্কতা (পরীক্ষামূলক)</string>
     <string name="row_lost_sub">ইয়ারবাড হারিয়ে যেতে পারলে মনে করিয়ে দেয়</string>
     <string name="row_find_phone_title">ফোন খুঁজুন</string>
     <string name="row_find_phone_sub">ইয়ারবাডের জেসচারে এই ফোন বাজে</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">আগের ট্র্যাক</string>
     <string name="gesture_action_next">পরের ট্র্যাক</string>
     <string name="gesture_action_assistant">ভয়েস অ্যাসিস্ট্যান্ট</string>
+    <string name="gesture_action_open_app">অ্যাপ খুলুন</string>
+    <string name="gesture_open_app_named">%1$s খুলুন</string>
+    <string name="open_app_hint">জেসচারটি এই অ্যাপ খোলে। একবার ট্যাপ করে সিস্টেম ডায়ালগে QuickBuds বেছে নিন এবং “সব সময়” চাপুন। অন্য অ্যাপ খুললে সিস্টেম সেটিংসে তার ডিফল্ট মুছুন।</string>
     <string name="gesture_action_game">গেম মোড</string>
     <string name="gesture_action_volume">ভলিউম নিয়ন্ত্রণ</string>
     <string name="gesture_action_switch_track">ট্র্যাক বদল</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">একটি ইয়ারবাড খুলে গেছে। দুটিই পরে আবার চেষ্টা করুন।</string>
     <string name="golden_scan_failed">কানের স্ক্যান শেষ হয়নি। আবার চেষ্টা করুন।</string>
     <string name="golden_refused">ইয়ারবাড পরীক্ষা শুরু করেনি। আবার চেষ্টা করুন।</string>
+    <string name="test_busy_other_device">আপনার ইয়ারবাড অন্য একটি সংযুক্ত ডিভাইসে ব্যস্ত। সেটির অডিও থামান বা সংযোগ বিচ্ছিন্ন করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="golden_again">আবার চেষ্টা করুন</string>
     <string name="golden_boost">বুস্ট</string>
     <string name="pnc_title">ব্যক্তিগত নয়েজ ক্যান্সেলেশন</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">সংযুক্ত নয়</string>
     <string name="dual_connect_q">%1$s সংযুক্ত করবেন?</string>
     <string name="dual_disconnect_q">%1$s বিচ্ছিন্ন করবেন?</string>
+    <string name="dual_forget_body">ইয়ারবাড এই ডিভাইসটি সরিয়ে দেবে। আবার ব্যবহার করতে আবার পেয়ার করুন।</string>
     <string name="dual_preferred">পছন্দের ডিভাইস</string>
     <string name="dual_preferred_auto">স্বয়ংক্রিয়</string>
     <string name="dual_preferred_sub">কাছাকাছি থাকলে ইয়ারবাড আগে এটির সাথে সংযুক্ত হয়।</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">নীল</string>
     <string name="sc_color_purple">বেগুনি</string>
     <string name="sc_color_white">সাদা</string>
-    <string name="settings_engine_title">নতুন ইঞ্জিন</string>
-    <string name="settings_engine_sub">নতুন ইঞ্জিন ইয়ারবাড চালায়। কিছু খারাপ কাজ করলে এটি বন্ধ করুন; অ্যাপ তখন পুরোনোটি ব্যবহার করে। পরের সংযোগে প্রযোজ্য। Soundcore ইয়ারবাড সবসময় এটি ব্যবহার করে।</string>
-    <string name="sc_find_sub">একটি ইয়ারবাডে শব্দ বাজান</string>
-    <string name="sc_find_hint">আপনার বেছে নেওয়া ইয়ারবাডে ফোন বিপ শব্দ বাজায়। আগে ইয়ারবাড খুলে নিন।</string>
+    <string name="sc_find_sub">ইয়ারবাডে শব্দ বাজান</string>
+    <string name="sc_find_hint">আপনার বেছে নেওয়া ইয়ারবাডে ফোন বিপ শব্দ বাজায়। আগে ইয়ারবাড খুলে নিন। বিপ শব্দ প্রতি সেকেন্ডে জোরে হয়।</string>
+    <string name="sc_find_both">দুটোই</string>
+    <string name="sc_hearid_prepare">একটি শান্ত জায়গায় যান, সব অডিও থামান এবং দুটি ইয়ারবাডই পরুন। প্রতিটি কানে ৯টি টোন বাজবে। প্রতিবার বলুন আপনি শুনছেন কি না।</string>
+    <string name="sc_hearid_step">টোন %1$d / %2$d। আপনি কি শুনছেন?</string>
+    <string name="sc_hearid_yes">শুনছি</string>
+    <string name="sc_hearid_no">শুনছি না</string>
+    <string name="sc_hearid_vary">১ kHz-এর দুটি ফল অনেক আলাদা। আরও শান্ত জায়গায় আবার চেষ্টা করুন।</string>
+    <string name="lowbat_title">কম ব্যাটারির সতর্কতা</string>
+    <string name="lowbat_main_sub">ইয়ারবাডের চার্জ কমলে একবার সতর্ক করুন</string>
+    <string name="lowbat_buds">ইয়ারবাডের স্তর</string>
+    <string name="lowbat_buds_sub">কম চার্জের ইয়ারবাড এই স্তরে পৌঁছালে সতর্ক করুন</string>
+    <string name="lowbat_notif">নোটিফিকেশন</string>
+    <string name="lowbat_notif_sub">স্তর কম হলে একটি বার্তা দেখান</string>
+    <string name="lowbat_sound">শব্দ</string>
+    <string name="lowbat_sound_sub">ইয়ারবাডের মাধ্যমে একটি শব্দ বাজান</string>
+    <string name="lowbat_tone">সতর্কতার শব্দ</string>
+    <string name="lowbat_default_tone">ডিফল্ট টোন</string>
+    <string name="lowbat_play">চালান</string>
+    <string name="lowbat_choose">অডিও ফাইল বেছে নিন</string>
+    <string name="lowbat_reset">ডিফল্ট টোন ব্যবহার করুন</string>
+    <string name="lowbat_msg_buds">ইয়ারবাডের ব্যাটারি কম: %1$d %%</string>
+    <string name="fall_msg">একটি ইয়ারবাড পড়ে গিয়ে থাকতে পারে। এখনই আপনার ইয়ারবাডগুলো দেখুন।</string>
 </resources>

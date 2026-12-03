@@ -9,8 +9,9 @@ QuickBuds has four parts. This file shows how they connect and why. The wire for
 |---|---|---|---|
 | Core | `core/` | Rust | Frames, typed messages, commands, the setting engine, the model data and the OPPO driver. No I/O. One dependency: `serde_json`. |
 | Android app | `app/` | Kotlin | Phone UI, Bluetooth link, service, widgets, tiles, notification. |
-| Desktop app | `desktop-tauri/` | Rust, web UI | Windows and Linux. The link thread (`desktop-tauri/src/session.rs`) runs the core's driver. The Tauri window shows the UI from `desktop-tauri/ui/`. |
-| Report Worker | `report-worker/` | JavaScript | Cloudflare Worker: problem reports, the daily count, the update check, the Discord digest. |
+| Desktop app | `desktop-tauri/` | Rust, web UI | Windows, Linux and macOS (macOS: IOBluetooth through `src/bt_macos.m`). The link thread (`desktop-tauri/src/session.rs`) runs the core's driver. The Tauri window shows the UI from `desktop-tauri/ui/`. |
+| Report Worker | `report-worker/` | JavaScript | Cloudflare Worker: problem reports, the daily count, the update check, the Discord digest, the public numbers (`/public/stats`, rebuilt by the cron every 3 hours). |
+| Site | `docs/index.html`, `docs/site/` | HTML, JavaScript | GitHub Pages. It loads the releases (GitHub API), the model list (`models.json`) and the public numbers in the browser. No build step. |
 
 The core has no Bluetooth code. Each platform shell owns the RFCOMM socket and passes bytes in and out.
 This keeps the core testable without a device.
@@ -20,29 +21,24 @@ pushes, the UI's commands and the setting engine. The shell gives it three input
 (`on_bytes`), a UI command (`command`) and the clock (`tick`). The driver returns a list of `Effect`s: frames to
 write, log lines, a changed `Snapshot`, settings to store. A wait between two frames is a step in the driver's
 queue, so the driver never blocks. The shell calls `tick` at `next_wake` or sooner. Why: the same driver can run
-behind a JNI call on Android, and every brand gets a driver of this shape (docs/BRANDS-PLANS.md).
+behind a JNI call on Android, and every brand gets a driver of this shape (docs/BRANDS-PLANS.md). Every brand
+driver implements `BudsDriver` (`core/src/driver.rs`, docs/CORE-API.md); the JNI bridge holds one for each brand.
 The driver runs one UI command at a time. Commands that arrive during a command's waits go in one batch, and only
 the last of several quick EQ picks is sent (`core/src/oppo/eq_logic.rs`).
 
-The Android app runs its own Kotlin copy of the rules (`app/.../protocol/`: `Wire.kt`, `Commands.kt`, `Messages.kt`,
-`FeatureSync.kt`). A protocol change updates both copies and OPPO-PROTOCOL.md.
-The app also carries the core as a native library (`core-jni/`, `libbuds_core_jni.so`) in shadow mode
-(`protocol/RustShadow.kt`). The read thread gives the core the same bytes as the Kotlin layer. The core's frames go
-nowhere. 2 s after the last bytes, the app compares the core's shared state (`core/src/model.rs`) with its own:
-the shared state, the EQ, the switch values, the gestures, the devices and every other value the Kotlin layer keeps.
-A new difference goes to the log as one `RUST DIFF:` line. 10 s after the link comes up, the app also compares the
-commands of the init sequence: the core's would-be frames against its own (`RUST TX DIFF:`).
-Why: 90 % of the users are on Android, and the Kotlin layer knows more than the core. The report logs show each gap
-on real buds before the core takes over, and users see no change. A panic in the core is caught in the bridge.
-Driver mode (the default; Settings › New engine turns it off, read on each connect): the core drives the link
-(`protocol/RustDriver.kt`). `BudsConnectionManager` stays the shell: it owns the socket, gives the core the bytes and
-the UI commands (JSON), writes the core's frames and maps the core's state JSON to its fields and listeners
-(`applyRust`). All core calls run on one thread. The core reads the battery every 5 min, reads it on the lid-close
-push, and gives find phone as an effect. Shadow mode is off while driver mode runs.
-Why a switch: the Kotlin layer stays as the fallback while beta users test the core on their buds.
-The connect picks the brand first (`ConnectPolicy.brand`: the service list, then the name). Soundcore buds always
-run in driver mode, with the Soundcore driver (`core/src/soundcore/driver.rs`), because no Kotlin copy exists.
-The connect saves the brand (`protocol/Soundcore.kt`). On a Soundcore link, `ModelCatalog.current` is null, and
+The Android app has no protocol code of its own. It carries the core as a native library (`core-jni/`,
+`libbuds_core_jni.so`), and the core drives every link (`protocol/RustDriver.kt`). `BudsConnectionManager` is the
+shell: it owns the socket, gives the core the bytes and the UI commands (JSON), writes the core's frames and maps the
+core's state JSON to its fields and listeners (`applyRust`). All core calls run on one thread. The core reads the
+battery every 5 min and on the lid-close push. Its effects ask the shell to ring the phone (find phone), to skip the
+reconnect after a lid close (`lidClose`), to read the case level from the BLE advertisement (`caseUnknown`), and to
+show the fall notification (`fallen`, `FallAlert`). The desktop app ignores `fallen`: it has no notifications.
+Without the native library the app does not connect, so a phone build without the NDK cannot talk to buds.
+Why one engine: a protocol fix goes into the core once and reaches Android and the desktop. A panic in the core is
+caught in the bridge.
+The connect picks the brand first (`Brand::detect` in the core, through `protocol/Brand.kt`: the service list, then
+the name). Soundcore buds use the Soundcore driver (`core/src/soundcore/driver.rs`).
+The connect saves the brand (`Brand.setLast`, `protocol/Brand.kt`). On a Soundcore link, `ModelCatalog.current` is null, and
 `Rows`, `AncModes`, reports and the model test read the Soundcore state instead. The Soundcore driver keeps the raw
 state packet and gives every setting as one JSON object (`state_json`, the `sc` key of the bridge state).
 Each model is a table in `core/src/soundcore/models.rs`: the state packet field by field, the buttons, the sound
@@ -52,8 +48,12 @@ model keep each model to about 20 lines, and a test parses every recorded packet
 `applyRust` saves it and calls `onSoundcore`. The 4 Soundcore screens (`ui/Soundcore*Activity.kt`) repaint from it
 and write with `soundcoreSet` (bridge command `sc`). Wire format: docs/SOUNDCORE-PROTOCOL.md.
 The desktop app calls the core directly (`desktop-tauri/src/main.rs` re-exports `cmd`, `msg`, `wire` and the OPPO model data in `core/src/oppo/`).
+On a Soundcore link the `snapshot` event has `brand` `soundcore` and the driver's `state_json` as `sc` (`soundcore_json` in `desktop-tauri/src/link.rs`).
+The UI (`desktop-tauri/ui/app.js`) then shows the Equalizer, Gestures and Earbud pages as the Soundcore sections `sceq`, `scgest` and `scearbud`. They have the same rows and dialogs as the phone screens, and the Earbud page holds the dual connection.
+A page changes its rows only when the row list changes. A new value changes the switch, the value text or the subtitle in place.
+A write goes out as the command `sc` (`key`, `value`), `sc_reset` or `sc_device`. The driver changes its copy at once and a new snapshot follows. The Overview, the Hearing and the Test pages of the OPPO protocol are hidden or reduced on a Soundcore link.
 
-Both apps decode a frame in one place. Android: `Decode.decode`, then `BudsConnectionManager.apply`. Desktop: `buds_core::msg::decode`, mapped to the session's `Event` in `core/src/oppo/protocol.rs`.
+Both apps decode a frame in one place: `buds_core::msg::decode`, mapped to the driver's `Event` in `core/src/oppo/protocol.rs`. The Dev tools log shows the core's text for each frame (`protocol/LogDecoder.kt`); a frame without that text is one the core does not decode.
 
 One setting does not go to the buds. Buds whose bitmap lacks `0xEF03` cannot make 3D audio; the phone does.
 `app/.../bluetooth/PhoneSpatial.kt` reads the Android `Spatializer` and writes an OPLUS audio parameter. Only OPPO,
@@ -65,7 +65,15 @@ One request goes the other way: the buds ask the phone to ring. realme buds with
 on a gesture. `app/.../bluetooth/PhoneRinger.kt` plays the default ringtone on the alarm stream and posts a
 notification with a Stop action. Why: the ring needs a phone, so the desktop app has no Find phone row.
 
-A connect tries `079A`, then `1107` (`ConnectPolicy.connectUuids`, `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
+"Open app" (a gesture action on each row that offers Voice assistant) sets the gesture to function `0x03` and keeps an
+app for that gesture. The buds then make Android send `VOICE_COMMAND`, which `app/.../ui/AssistantGestureActivity.kt`
+handles once the user picks QuickBuds with "Always". The buds also push the gesture on the link (`0x0204 F1`: side,
+gesture, function); the core gives it as the `gesture` effect. `AssistantGesture` waits up to 0.7 s for that push and
+opens the app of that gesture. A gesture set to Voice assistant has no app: the command goes on to the next
+`VOICE_COMMAND` handler. With no link (no push), the one app opens only when every voice assistant gesture has it.
+Why: the intent names no gesture, but the push does, so each gesture can open its own app.
+
+A connect tries `079A`, then `1107` (`Brand::services` in `core/src/driver.rs`; `desktop-tauri/src/bt.rs`). Plain SPP `1101` comes last,
 and only when the buds' service list has neither. Why: some realme buds carry the protocol only on `1101`, while on
 OnePlus and OPPO buds `1101` carries other frames (OPPO-PROTOCOL.md section 1).
 
@@ -116,6 +124,10 @@ The buds are the only source of truth. The app is a remote control.
    `BudsService` (notification, chip), the activities, the widgets and the tiles.
    The Android manager reads the battery again every 5 min while the link is up, and when the lid closes.
    Some buds push no case change (issue #47). The desktop does not do this yet.
+   Every brand reports levels to `BudsService.onBattery`. `LowBatteryWarner` decides there when to warn: the lower
+   earbud against the user's threshold, once per discharge. It warns again only after the level rose 5 % above the
+   threshold, and not while the earbud charges. `LowBatteryAlert` shows the notification and
+   plays the sound on the media stream, so the earbuds play it.
    A connect clears the stored wear state. The wear query or the next wear event sets it, because some buds
    (T300) have no wear query and report wear only on a change.
 6. A link that drops without our request reconnects with growing delays. The service parks when the link is idle.
@@ -176,10 +188,12 @@ The user can turn the count off in Settings.
    It stores the last good answer in KV, and writes KV only when the release changes.
 3. If the Worker fails, the app asks GitHub directly.
 4. Android needs the `.apk` asset in the release. It downloads the file and opens the system installer through a FileProvider. The user confirms.
-5. Desktop picks the file for its system (`-windows-x64.zip` or `-linux-x64.AppImage`),
-   checks `SHA256SUMS` and replaces its own program. On Linux only an AppImage replaces itself. A Linux build that is
+5. Desktop picks the file for its system and checks `SHA256SUMS`. An installed Windows copy (`unins000.exe` beside
+   the program) runs `-windows-x64-setup.exe` with `/VERYSILENT`: the installer replaces the program, updates the
+   uninstall entry and starts the new version. A portable Windows copy (`-windows-x64.zip`) and the Linux AppImage
+   (`-linux-x64.AppImage`) replace their own program. On Linux only an AppImage replaces itself. A Linux build that is
    not an AppImage, or a program in a folder it cannot write to, opens the release page instead.
-6. Beta channel (switch "Beta versions", default off). A beta is a GitHub pre-release with a tag like
+6. Beta channel (switch "Beta versions"). Until the user sets it, it is on in a beta build and off in a stable build. A beta is a GitHub pre-release with a tag like
    `v6.4.0-beta.1`. With the switch on, the app asks the GitHub release list and takes the highest version,
    pre-releases included. The Worker `/latest` answers only stable releases, so the beta path skips it.
    The order is `6.3.0` < `6.4.0-beta.1` < `6.4.0-beta.2` < `6.4.0`.
@@ -189,7 +203,7 @@ The user can turn the count off in Settings.
 
 ## Rules that keep the parts in step
 
-- A protocol change updates `core/`, the Kotlin copy and OPPO-PROTOCOL.md together.
+- A protocol change updates `core/` (`cmd.rs`, `msg.rs`) and OPPO-PROTOCOL.md together. The Android app has no copy.
 - Docs change in the same commit as the code.
 - Which rows show, and which ids `0x010D` asks, is one rule set: `protocol/RowRules.kt` and its port
   `core/src/oppo/row_rules.rs`. Every screen, widget and tile asks it. Both run `testdata/row_fixtures.json`.

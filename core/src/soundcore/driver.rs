@@ -23,14 +23,12 @@ pub enum Cmd {
     ResetButtons,
     /// A dual connection device: `connect`, `disconnect` or `forget`, by its address `AA:BB:..`.
     Device(String, String),
+    /// The model the user picked (an app id, "A3936"), or None for Automatic. It applies only when the state
+    /// packet names no model (no serial match, no name match: a renamed device).
+    Model(Option<String>),
 }
 
-pub enum Effect {
-    Send(Vec<u8>),
-    Log { dir: &'static str, bytes: Vec<u8>, human: Option<String> },
-    State,
-    Ready,
-}
+pub use crate::driver::Effect;
 
 /// The noise control keys this driver gives (`Common::noise`).
 pub const NOISE_OFF: &str = "Off";
@@ -80,6 +78,12 @@ pub struct Driver {
     retry_at: Option<u64>,
     /// The D1301 sleep timer (`15 03`): on, minutes (i16 LE), a byte the write keeps, seconds left (i32 LE).
     timer: Option<[u8; 8]>,
+    /// The LDAC byte of a model that reads it with `01 7F` ([`models::READ_LDAC`]): its state has none.
+    ldac: Option<u8>,
+    /// The user's model pick ([`Cmd::Model`]).
+    manual: Option<String>,
+    /// The next equalizer write keeps HearID on (a HearID result), else it turns HearID off so the bands apply.
+    keep_hearid: bool,
     out: Vec<Effect>,
 }
 
@@ -169,7 +173,9 @@ impl Driver {
     pub fn next_wake(&self) -> Option<u64> { self.retry_at }
 
     pub fn connected(&mut self, now: u64, name: String) -> Vec<Effect> {
-        *self = Driver { common: Common { connected: true, name, ..Default::default() }, ..Driver::new() };
+        // The user's model pick stays for the next link.
+        let manual = self.manual.take();
+        *self = Driver { common: Common { connected: true, name, ..Default::default() }, manual, ..Driver::new() };
         self.send(msg::REQUEST_STATE, &[]);
         self.retry_at = Some(now + STATE_RETRY_MS);
         self.out.push(Effect::State);
@@ -177,7 +183,8 @@ impl Driver {
     }
 
     pub fn disconnected(&mut self, _now: u64) -> Vec<Effect> {
-        *self = Driver::new();
+        let manual = self.manual.take();
+        *self = Driver { manual, ..Driver::new() };
         vec![Effect::State]
     }
 
@@ -200,6 +207,11 @@ impl Driver {
                 self.reset_pending = true;
             }
             Cmd::Device(action, mac) => self.device(&action, &mac),
+            Cmd::Model(id) => {
+                self.manual = id;
+                // A state packet that named no model was dropped: ask for it again with the pick.
+                if self.common.connected && self.model.is_none() { self.send(msg::REQUEST_STATE, &[]); }
+            }
         }
         // The driver changed its copy at once: the apps repaint from it.
         self.out.push(Effect::State);
@@ -238,7 +250,9 @@ impl Driver {
     }
 
     fn byte(&self, at: usize) -> u8 { self.state.get(at).copied().unwrap_or(0) }
-    fn key_byte(&self, key: &str) -> Option<u8> { self.field(key).map(|(at, _)| self.byte(at)) }
+    fn key_byte(&self, key: &str) -> Option<u8> {
+        self.field(key).map(|(at, _)| self.byte(at)).or(if key == "ldac" { self.ldac } else { None })
+    }
 
     /// One packet. True when the state changed.
     fn packet(&mut self, p: Packet) -> bool {
@@ -267,8 +281,15 @@ impl Driver {
             // Pushes of one switch: gaming mode, LDAC, voice prompt.
             ([0x01, 0x11], 1) | ([0x01, 0x7F], 1) | ([0x01, 0x10], 1) => {
                 let key = match p.cmd[1] { 0x11 => "gaming", 0x7F => "ldac", _ => "voicePrompt" };
-                let Some((at, _)) = self.field(key) else { return false };
-                self.state[at] = p.body[0];
+                match self.field(key) {
+                    Some((at, _)) => self.state[at] = p.body[0],
+                    // The answer to `01 7F` on a model whose state has no LDAC byte.
+                    None if key == "ldac" && m.reads.contains(&models::READ_LDAC) => {
+                        self.ldac = Some(p.body[0]);
+                        self.common.features.insert("hires");
+                    }
+                    None => return false,
+                }
                 self.refresh();
                 return true;
             }
@@ -311,10 +332,15 @@ impl Driver {
     /// The full state packet: the serial number, else the Bluetooth name, picks the model.
     fn state(&mut self, b: &[u8]) -> bool {
         self.retry_at = None;
-        let Some(m) = models::by_serial(b).or_else(|| models::by_name(&self.common.name).filter(|m| models::layout(m, b).is_some())) else {
+        // The user's pick counts only when the packet and the name name no model.
+        let picked = self.manual.as_deref().and_then(models::by_id).filter(|(m, _)| models::layout(m, b).is_some());
+        let found = models::by_serial(b).or_else(|| models::by_name(&self.common.name).filter(|m| models::layout(m, b).is_some()));
+        let Some(m) = found.or(picked.map(|p| p.0)) else {
             self.note(format!("state packet of an unknown model or a short one: {} bytes, name {:?}", b.len(), self.common.name));
             return false;
         };
+        let forced = if found.is_none() { picked.map(|p| p.1) } else { None };
+        if let Some(id) = forced { self.note(format!("model from the user's pick: {id}")); }
         let Some(at) = models::layout(m, b) else { return false };
         self.model = Some(m);
         self.at = at;
@@ -330,7 +356,8 @@ impl Driver {
         // The serial names the model; else the name does, when the table pairs each name with one id.
         let by_name = m.names.iter().position(|n| n.eq_ignore_ascii_case(self.common.name.trim()))
             .filter(|_| m.names.len() == m.ids.len()).map(|i| &m.ids[i]);
-        let id = self.serial.as_deref().and_then(|s| m.ids.iter().find(|id| s.starts_with(**id))).or(by_name).unwrap_or(&m.ids[0]);
+        let id = forced.or_else(|| self.serial.as_deref().and_then(|s| m.ids.iter().find(|id| s.starts_with(**id))).copied())
+            .or(by_name.copied()).unwrap_or(m.ids[0]);
         self.common.model_id = Some(format!("{}{id}", if id.starts_with('1') { "D" } else { "A" }));
         self.read_battery();
         let noise: Vec<String> = self.mode_field("noise").map_or(Vec::new(), |f| {
@@ -338,7 +365,7 @@ impl Driver {
                 .iter().filter(|(v, _)| f.values.contains(v)).map(|(_, k)| k.to_string()).collect()
         });
         self.common.noise_modes = noise;
-        let has = |k: &str| m.sets.iter().any(|s| s.key == k) && self.field(k).is_some();
+        let has = |k: &str| m.sets.iter().any(|s| s.key == k) && self.key_byte(k).is_some();
         let mut f: std::collections::BTreeSet<&'static str> = Default::default();
         if !self.common.noise_modes.is_empty() { f.insert("anc"); }
         if has("gaming") { f.insert("game"); }
@@ -355,6 +382,8 @@ impl Driver {
         self.refresh();
         if m.dual && self.key_byte("dual").is_some_and(|d| d != 0) { self.send([0x0B, 0x01], &[]); }
         if m.timer { self.send([0x15, 0x03], &[]); }
+        // A state packet can come again (a button reset): the reads go once per link.
+        if !self.ready { for &r in m.reads { self.send(r, &[]); } }
         if !self.ready {
             self.ready = true;
             self.out.push(Effect::Ready);
@@ -561,7 +590,7 @@ impl Driver {
 
     fn eq_value(&self, whole_db: bool, b: u8) -> i16 { if whole_db { (b as i16 - 12) * 10 } else { b as i16 + EQ_MIN } }
     fn eq_byte(whole_db: bool, v: i16) -> u8 {
-        if whole_db { ((v / 10).clamp(-12, 12) + 12) as u8 } else { (v.clamp(EQ_MIN, EQ_MAX) - EQ_MIN) as u8 }
+        if whole_db { (((v as f32 / 10.0).round() as i16).clamp(-12, 12) + 12) as u8 } else { (v.clamp(EQ_MIN, EQ_MAX) - EQ_MIN) as u8 }
     }
 
     /// The 8 shown bands, in tenths of a dB.
@@ -609,12 +638,55 @@ impl Driver {
         self.send(cmd, &body);
     }
 
-    /// The `03 86` / `03 87` equalizer writes. HearID goes off, so the bands apply.
+    /// A HearID result: `{"left": [8], "right": [8], "time": <unix s>}`, each band a gain in tenths of a dB. The
+    /// HearID block gets the bands of each ear (bands 9 and 10 are 0, as the A3936 capture), the time, type 0 and
+    /// the same custom bands; then the equalizer write sends it with HearID on (`03 87`).
+    fn set_hearid(&mut self, v: &Value) {
+        let Some(e) = self.model.and_then(|m| m.eq) else { return self.note("hearId: no equalizer".into()) };
+        let Some(h) = e.hid else { return self.note("hearId: this model has no HearID block".into()) };
+        let Some((ho, _)) = self.field("hearId") else { return self.note("hearId: no HearID field".into()) };
+        let ear = |k: &str| v[k].as_array().filter(|a| a.len() == 8)
+            .and_then(|a| a.iter().map(|x| x.as_i64().map(|y| (y as i16).clamp(EQ_MIN, EQ_MAX))).collect::<Option<Vec<_>>>());
+        let (Some(l), Some(r)) = (ear("left"), ear("right")) else { return self.note(format!("hearId {v} needs 8 bands per ear")) };
+        let Some(time) = v["time"].as_u64().map(|t| t as u32) else { return self.note("hearId needs a time".into()) };
+        let channel = |g: &[i16]| (0..e.bands).map(|i| if i < 8 { Self::eq_byte(e.whole_db, g[i]) } else { 0 }).collect::<Vec<u8>>();
+        let mut bands = channel(&l);
+        if h.n >= 2 * e.bands { bands.extend(channel(&r)); }
+        bands.resize(h.n, 0);
+        self.state[ho] = 1;
+        self.state[ho + h.bands..ho + h.bands + h.n].copy_from_slice(&bands);
+        self.state[ho + h.time..ho + h.time + 4].copy_from_slice(&time.to_be_bytes());
+        if let Some(k) = h.kind { self.state[ho + k] = 0; }
+        if let Some(c) = h.custom { self.state[ho + c..ho + c + h.n].copy_from_slice(&bands); }
+        // A HearID profile has a gender and an age; 0xFF there means none, and the write would turn HearID off.
+        for key in ["gender", "age"] {
+            if let Some((at, _)) = self.field(key) { if self.state[at] == 0xFF { self.state[at] = 0; } }
+        }
+        // The A3936 capture: the equalizer part keeps the current bands with bands 9 and 10 at 0 and -6 dB, and the
+        // DRC bands come from each ear's HearID bands, with bands 9 and 10 at -1.2 and -12 dB.
+        let shown = self.eq_bands();
+        let eq: Vec<u8> = (0..e.bands).map(|i| Self::eq_byte(e.whole_db, match i { 0..=7 => shown[i], 8 => 0, _ => -60 })).collect();
+        let drc_of = |g: &[i16]| -> Vec<u8> {
+            let all: Vec<i16> = (0..e.bands).map(|i| if i < 8 { g[i] } else { 0 }).collect();
+            apply_drc(&all).iter().enumerate()
+                .map(|(i, &x)| Self::eq_byte(e.whole_db, match i { 0..=7 => x, 8 => -12, _ => -120 })).collect()
+        };
+        let channels = e.channels;
+        let eq_all: Vec<u8> = (0..channels).flat_map(|_| eq.clone()).collect();
+        let drc = drc_of(&l);
+        let drc_all: Vec<u8> = (0..channels).flat_map(|c| if c == 0 { drc.clone() } else { drc_of(&r) }).collect();
+        let id = self.eq_preset();
+        self.keep_hearid = true;
+        self.set_eq_hearid(e.write, h, id, &eq, &eq_all, &drc, &drc_all);
+        self.keep_hearid = false;
+    }
+
+    /// The `03 86` / `03 87` equalizer writes. HearID goes off, so the bands apply, except for a HearID result.
     #[allow(clippy::too_many_arguments)]
     fn set_eq_hearid(&mut self, w: EqW, h: Hid, id: u16, bytes: &[u8], eq_all: &[u8], drc: &[u8], drc_all: &[u8]) {
         let Some(e) = self.model.and_then(|m| m.eq) else { return };
         let Some((ho, _)) = self.field("hearId") else { return self.note("eq: no HearID field".into()) };
-        self.state[ho] = 0;
+        self.state[ho] = self.keep_hearid as u8;
         let s = &self.state;
         let raw = |at: usize, n: usize| s[ho + at..ho + at + n].to_vec();
         let genre: Vec<u8> = match h.genre { Some((g, 1)) => vec![s[ho + g], 0], Some((g, _)) => raw(g, 2), None => vec![0, 0] };
@@ -697,14 +769,15 @@ impl Driver {
             return match value { Some(x) => self.set_mode(key, x), None => self.note(format!("{key} = {v} not a value")) };
         }
         if let Some(s) = m.sets.iter().find(|s| s.key == key) {
-            let Some((at, _)) = self.field(key) else { return self.note(format!("{key}: absent from this state")) };
+            let at = self.field(key).map(|(at, _)| at);
+            if at.is_none() && !(key == "ldac" && self.ldac.is_some()) { return self.note(format!("{key}: absent from this state")) }
             let value = match (s.kind, v.as_bool(), v.as_u64()) {
                 (Kind::Switch, Some(on), _) => on as u8,
                 (Kind::Inverted, Some(on), _) => !on as u8,
                 (Kind::Choice(vals), _, Some(x)) if vals.contains(&(x as u8)) => x as u8,
                 _ => return self.note(format!("{key} = {v} not offered")),
             };
-            self.state[at] = value;
+            match at { Some(at) => self.state[at] = value, None => self.ldac = Some(value) }
             self.send(s.cmd, &[value]);
             self.refresh();
             return;
@@ -755,6 +828,9 @@ impl Driver {
             }
             "button" => self.set_button(v),
             "eq" => self.set_eq(v),
+            // `03 83 <01|00>`: the HearID test mode; the buds switch noise control off for the test (capture A3936).
+            "hearIdTest" if m.eq.is_some_and(|e| e.hid.is_some()) => self.send([0x03, 0x83], &[v.as_bool().unwrap_or(false) as u8]),
+            "hearId" => self.set_hearid(v),
             _ => self.note(format!("setting {key} = {v} unknown")),
         }
     }
@@ -850,6 +926,15 @@ impl Driver {
             o.insert("eqRange".into(), if e.whole_db { json!([-120, 120]) } else { json!([EQ_MIN, EQ_MAX]) });
             o.insert("eqStep".into(), json!(if e.whole_db { 10 } else { 1 }));
             o.insert("eqCustom".into(), json!(e.custom));
+            // HearID: the block's on byte and the 8 shown bands of each ear (tenths of a dB); null bands are 0xFF.
+            if let (Some(h), Some((ho, _))) = (e.hid, self.field("hearId")) {
+                let ear = |c: usize| -> Value {
+                    let at = ho + h.bands + c * e.bands;
+                    if c * e.bands >= h.n || self.byte(at) == 0xFF { return Value::Null }
+                    json!((0..8).map(|i| self.eq_value(e.whole_db, self.byte(at + i))).collect::<Vec<_>>())
+                };
+                o.insert("hearId".into(), json!({"on": self.byte(ho) == 1, "left": ear(0), "right": ear(1)}));
+            }
         }
         if !m.buttons.is_empty() {
             let mut list = Vec::new();
@@ -1063,6 +1148,26 @@ mod tests {
     }
 
     #[test]
+    fn the_pick_names_a_renamed_model_only() {
+        let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3931").unwrap();
+        // Renamed: no model, the packet is dropped. The pick asks for the state again and names the model.
+        let mut d = Driver::new();
+        d.connected(0, "Bose".into());
+        d.on_bytes(5, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert!(d.model().is_none());
+        assert_eq!(sent(&d.command(6, Cmd::Model(Some("A3931".into())))), [encode(msg::REQUEST_STATE, &[], true)]);
+        d.on_bytes(7, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+        // The pick stays for the next link. A model the buds name wins over it.
+        d.disconnected(8);
+        d.connected(9, "Soundcore Life Dot 2 NC".into());
+        d.on_bytes(10, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        assert_eq!(d.common().model_id.as_deref(), Some("A3931"));
+        let a40 = driver(a3936());
+        assert_eq!(a40.common().model_id.as_deref(), Some("A3936"));
+    }
+
+    #[test]
     fn a_noise_write_keeps_the_other_fields() {
         let mut d = driver(a3936());
         let e = d.command(6, Cmd::Anc(NOISE_ANC.into()));
@@ -1202,6 +1307,46 @@ mod tests {
         let body = &s[0][9..s[0].len() - 1];
         assert_eq!(body.len(), 2 + 2 + 20 + 3 + 20 + 4 + 1 + 20 + 20);
         assert_eq!(a.state_json()["eqPreset"], 1);
+    }
+
+    /// The A3936 capture (2026-11-24, `local/logs`): the Soundcore app's HearID result write after the test.
+    #[test]
+    fn hearid_result_matches_the_a3936_capture() {
+        let mut a = driver(a3936());
+        set(&mut a, "eq", json!({"preset": 16}));
+        let g = [30, 30, 60, 60, 0, 0, 60, 60];
+        let s = set(&mut a, "hearId", json!({"left": g, "right": g, "time": 0x6B05FAA6u32}));
+        let want = "1000 0000 b48c64648c9696a0783c b48c64648c9696a0783c 00 00 00 9696b4b47878b4b40000 9696b4b47878b4b40000 \
+            6b05faa6 00 9696b4b47878b4b40000 9696b4b47878b4b40000 7b787c7e76767f7d6c00 7b787c7e76767f7d6c00";
+        let want: Vec<u8> = want.split_whitespace().collect::<String>().as_bytes().chunks(2)
+            .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap(), 16).unwrap()).collect();
+        assert_eq!(&s[0][5..7], &[0x03, 0x87]);
+        assert_eq!(hex(&s[0][9..s[0].len() - 1]), hex(&want));
+        assert_eq!(a.state_json()["hearId"], json!({"on": true, "left": g, "right": g}));
+        let t = set(&mut a, "hearIdTest", json!(true));
+        assert_eq!(&t[0][5..], &[0x03, 0x83, 0x0B, 0x00, 0x01, t[0][10]]);
+    }
+
+    fn hex(b: &[u8]) -> String { b.iter().map(|x| format!("{x:02x}")).collect() }
+
+    /// OpenSCQ30 `a3951.rs`: after the state the driver asks `01 7F` (LDAC) and `01 05` (firmware, serial).
+    #[test]
+    fn a3951_reads_ldac_and_firmware_after_the_state() {
+        let f = super::super::demo::FAKERS.iter().find(|f| f.0 == "a3951").unwrap();
+        let mut d = Driver::new();
+        d.connected(0, f.1.into());
+        let e = d.on_bytes(5, &inbound(msg::REQUEST_STATE, &unhex(f.2)));
+        let cmds: Vec<[u8; 2]> = sent(&e).iter().map(|b| [b[5], b[6]]).collect();
+        assert_eq!(cmds, vec![models::READ_LDAC, models::READ_FIRMWARE]);
+        assert!(d.state_json().get("ldac").is_none());
+        d.on_bytes(6, &inbound(models::READ_LDAC, &[1]));
+        assert_eq!(d.state_json()["ldac"], true);
+        assert!(d.common().features.contains("hires"));
+        let w = set(&mut d, "ldac", json!(false));
+        assert_eq!(&w[0][5..10], &[0x01, 0xFF, 0x0B, 0x00, 0x00]);
+        assert_eq!(d.state_json()["ldac"], false);
+        // A second state packet (after a button reset) asks nothing again.
+        assert!(sent(&d.on_bytes(7, &inbound(msg::REQUEST_STATE, &unhex(f.2)))).is_empty());
     }
 
     #[test]

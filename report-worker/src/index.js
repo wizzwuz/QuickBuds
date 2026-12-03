@@ -4,6 +4,7 @@
 import catalog from "../../app/src/main/assets/models.json" with { type: "json" };
 import { latest } from "./update.js";
 import { scheduled as digestScheduled, queue as digestQueue } from "./digest.js";
+import { refresh as refreshStats, serve as serveStats } from "./stats.js";
 
 const MODELS = new Set([...catalog.whiteList, ...(catalog.soundcore ?? [])].map((m) => m.name.toLowerCase()));
 // "Test": a model test (Test my earbuds). It always carries the log.
@@ -16,8 +17,12 @@ const PER_HOUR = 5; // reports per sender
 const RX_FRAME = /\bRX(\[batch\])?:?\s+(AA|09 FF)\b/i;
 
 export default {
-  // The cron fills the digest queue, and this handler posts each report to Discord.
-  scheduled: digestScheduled,
+  // The cron fills the digest queue (this handler posts each report to Discord) and rebuilds the public numbers
+  // when they are 3 hours old.
+  async scheduled(event, env, ctx) {
+    await digestScheduled(event, env, ctx);
+    await refreshStats(env);
+  },
   queue: digestQueue,
 
   async fetch(req, env) {
@@ -27,6 +32,7 @@ export default {
     if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) return page();
     if (req.method === "GET" && url.pathname === "/reports") return list(req, url, env);
     if (req.method === "GET" && url.pathname === "/latest") return latest(req, env);
+    if (req.method === "GET" && url.pathname === "/public/stats") return serveStats(env);
     // Diagnostic for the digest, behind the read key: what the cron would see right now.
     if (req.method === "GET" && url.pathname === "/__digest") {
       if ((req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "") !== env.READ_KEY)
@@ -152,7 +158,7 @@ async function ping(req, env) {
   const platform = str(r.platform, 20);
   const version = str(r.version, 20);
   const id = str(r.id, 36).toLowerCase();
-  if (!PLATFORMS.has(platform) || !/^\d+(\.\d+){1,3}$/.test(version)) return answer(422, "Unknown platform or version.");
+  if (!PLATFORMS.has(platform) || !/^\d+(\.\d+){1,3}(-beta\.\d+)?$/.test(version)) return answer(422, "Unknown platform or version.");
   // An app that sends `ack` stored the reply with that id: it confirms storage, not only display.
   const ackGiven = r !== null && Object.hasOwn(r, "ack");
   const ack = ackGiven && Number.isSafeInteger(r.ack) && r.ack > 0 ? r.ack : 0;
@@ -164,9 +170,10 @@ async function ping(req, env) {
   if (knownInstall) {
     batch.push(
       env.DB.prepare(
-        "INSERT INTO installs (id, platform, version, first_day, last_day) VALUES (?, ?, ?, ?, ?) " +
-          "ON CONFLICT (id) DO UPDATE SET platform = excluded.platform, version = excluded.version, last_day = excluded.last_day",
-      ).bind(id, platform, version, day, day),
+        "INSERT INTO installs (id, platform, version, first_day, last_day, last_at) VALUES (?, ?, ?, ?, ?, ?) " +
+          "ON CONFLICT (id) DO UPDATE SET platform = excluded.platform, version = excluded.version, last_day = excluded.last_day, " +
+          "last_at = excluded.last_at",
+      ).bind(id, platform, version, day, day, new Date().toISOString()),
       env.DB.prepare("INSERT OR IGNORE INTO activity (day, id) VALUES (?, ?)").bind(day, id),
     );
   }

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Verhoogt de bitsnelheid en bemonsteringsfrequentie, tot 192 kHz</string>
     <string name="row_hires_sub_off">Standaard bitsnelheid en bemonsteringsfrequentie (48 kHz)</string>
     <string name="row_hires_sub_codec">De telefoon speelt %1$s. Kies voor het volledige effect %2$s in de bluetoothinstellingen van de telefoon</string>
+    <string name="row_hires_sub_pc">De computer speelt %1$s. Audio van hoge kwaliteit vraagt LHDC of LDAC, en die gebruikt deze computer niet met deze oordopjes.</string>
     <string name="hires_needs_codec">Kies eerst %2$s voor deze oordopjes in de bluetoothinstellingen van de telefoon. De telefoon speelt nu %1$s.</string>
     <string name="codec_dialog_title">De oordopjes maken opnieuw verbinding</string>
     <string name="codec_dialog_accept">Accepteren</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pauzeren bij slapen</string>
     <string name="row_sleep_sub">Stopt de muziek als je in slaap valt</string>
     <string name="row_lost_title">Verliesmelding</string>
+    <string name="row_lost_title_experimental">Verliesmelding (experimenteel)</string>
     <string name="row_lost_sub">Herinnert je als een oordopje kwijt kan raken</string>
     <string name="row_find_phone_title">Telefoon zoeken</string>
     <string name="row_find_phone_sub">Een gebaar op het oordopje laat deze telefoon overgaan</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Vorig nummer</string>
     <string name="gesture_action_next">Volgend nummer</string>
     <string name="gesture_action_assistant">Spraakassistent</string>
+    <string name="gesture_action_open_app">App openen</string>
+    <string name="gesture_open_app_named">%1$s openen</string>
+    <string name="open_app_hint">Het gebaar opent deze app. Tik er één keer op en kies QuickBuds met “Altijd” in het systeemvenster. Opent een andere app, wis dan haar standaardinstellingen in de systeeminstellingen.</string>
     <string name="gesture_action_game">Gamemodus</string>
     <string name="gesture_action_volume">Volumeregeling</string>
     <string name="gesture_action_switch_track">Nummer wisselen</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Er is een oordopje uitgehaald. Doe beide in en probeer het opnieuw.</string>
     <string name="golden_scan_failed">De oorscan is niet voltooid. Probeer het opnieuw.</string>
     <string name="golden_refused">De oordopjes zijn de test niet gestart. Probeer het opnieuw.</string>
+    <string name="test_busy_other_device">Je oordopjes zijn bezig met een ander verbonden apparaat. Pauzeer daar de audio of verbreek de verbinding en probeer het opnieuw.</string>
     <string name="golden_again">Opnieuw proberen</string>
     <string name="golden_boost">Versterking</string>
     <string name="pnc_title">Persoonlijke ruisonderdrukking</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Niet verbonden</string>
     <string name="dual_connect_q">%1$s verbinden?</string>
     <string name="dual_disconnect_q">%1$s loskoppelen?</string>
+    <string name="dual_forget_body">De oordopjes verwijderen dit apparaat. Koppel het opnieuw om het weer te gebruiken.</string>
     <string name="dual_preferred">Voorkeursapparaat</string>
     <string name="dual_preferred_auto">Automatisch</string>
     <string name="dual_preferred_sub">Als het binnen bereik is, verbinden de oordopjes er eerst mee.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Blauw</string>
     <string name="sc_color_purple">Paars</string>
     <string name="sc_color_white">Wit</string>
-    <string name="settings_engine_title">Nieuwe engine</string>
-    <string name="settings_engine_sub">De nieuwe engine bestuurt de oordopjes. Zet hem uit als iets slechter werkt; de app gebruikt dan de oude. Geldt vanaf de volgende verbinding. Soundcore-oordopjes gebruiken hem altijd.</string>
-    <string name="sc_find_sub">Toon afspelen op één oordopje</string>
-    <string name="sc_find_hint">De telefoon speelt een piep af op het gekozen oordopje. Haal de oordopjes eerst uit je oren.</string>
+    <string name="sc_find_sub">Toon afspelen op de oordopjes</string>
+    <string name="sc_find_hint">De telefoon speelt een piep af op het gekozen oordopje. Haal de oordopjes eerst uit je oren. De piep wordt elke seconde luider.</string>
+    <string name="sc_find_both">Beide</string>
+    <string name="sc_hearid_prepare">Zoek een rustige plek, pauzeer alle audio en doe beide oordopjes in. Elk oor hoort 9 tonen. Antwoord telkens of je de toon hoort.</string>
+    <string name="sc_hearid_step">Toon %1$d van %2$d. Hoor je hem?</string>
+    <string name="sc_hearid_yes">Ik hoor hem</string>
+    <string name="sc_hearid_no">Ik hoor hem niet</string>
+    <string name="sc_hearid_vary">De twee resultaten bij 1 kHz verschillen te veel. Probeer het opnieuw op een rustigere plek.</string>
+    <string name="lowbat_title">Waarschuwing lage batterij</string>
+    <string name="lowbat_main_sub">Eén keer waarschuwen als de oordopjes bijna leeg zijn</string>
+    <string name="lowbat_buds">Niveau oordopjes</string>
+    <string name="lowbat_buds_sub">Waarschuw als het zwakste oordopje dit niveau bereikt</string>
+    <string name="lowbat_notif">Melding</string>
+    <string name="lowbat_notif_sub">Een bericht tonen als een niveau laag is</string>
+    <string name="lowbat_sound">Geluid</string>
+    <string name="lowbat_sound_sub">Een geluid afspelen via de oordopjes</string>
+    <string name="lowbat_tone">Waarschuwingsgeluid</string>
+    <string name="lowbat_default_tone">Standaardtoon</string>
+    <string name="lowbat_play">Afspelen</string>
+    <string name="lowbat_choose">Audiobestand kiezen</string>
+    <string name="lowbat_reset">Standaardtoon gebruiken</string>
+    <string name="lowbat_msg_buds">Batterij oordopjes laag: %1$d %%</string>
+    <string name="fall_msg">Er is mogelijk een oordopje uitgevallen. Controleer je oordopjes nu.</string>
 </resources>

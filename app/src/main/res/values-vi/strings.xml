@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Tăng tốc độ bit và tốc độ lấy mẫu, tối đa 192 kHz</string>
     <string name="row_hires_sub_off">Tốc độ bit và tốc độ lấy mẫu chuẩn (48 kHz)</string>
     <string name="row_hires_sub_codec">Điện thoại đang phát %1$s. Để có hiệu ứng đầy đủ, hãy chọn %2$s trong cài đặt Bluetooth của điện thoại</string>
+    <string name="row_hires_sub_pc">Máy tính phát bằng %1$s. Âm thanh chất lượng cao cần LHDC hoặc LDAC, mà máy tính này không dùng với tai nghe này.</string>
     <string name="hires_needs_codec">Trước tiên hãy chọn %2$s cho tai nghe này trong cài đặt Bluetooth của điện thoại. Điện thoại đang phát %1$s.</string>
     <string name="codec_dialog_title">Tai nghe sẽ kết nối lại</string>
     <string name="codec_dialog_accept">Đồng ý</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Tạm dừng khi ngủ</string>
     <string name="row_sleep_sub">Dừng nhạc nếu bạn ngủ thiếp đi</string>
     <string name="row_lost_title">Nhắc nhở thất lạc</string>
+    <string name="row_lost_title_experimental">Nhắc nhở thất lạc (thử nghiệm)</string>
     <string name="row_lost_sub">Nhắc bạn khi tai nghe có thể bị thất lạc</string>
     <string name="row_find_phone_title">Tìm điện thoại</string>
     <string name="row_find_phone_sub">Cử chỉ trên tai nghe làm điện thoại này đổ chuông</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Bài trước</string>
     <string name="gesture_action_next">Bài tiếp</string>
     <string name="gesture_action_assistant">Trợ lý giọng nói</string>
+    <string name="gesture_action_open_app">Mở ứng dụng</string>
+    <string name="gesture_open_app_named">Mở %1$s</string>
+    <string name="open_app_hint">Cử chỉ sẽ mở ứng dụng này. Chạm vào nó một lần và chọn QuickBuds với “Luôn luôn” trong hộp thoại hệ thống. Nếu một ứng dụng khác mở ra, hãy xóa mặc định của nó trong cài đặt hệ thống.</string>
     <string name="gesture_action_game">Chế độ game</string>
     <string name="gesture_action_volume">Điều chỉnh âm lượng</string>
     <string name="gesture_action_switch_track">Chuyển bài</string>
@@ -455,6 +460,7 @@
     <string name="golden_stopped_wear">Một tai nghe đã bị tháo. Đeo cả hai rồi thử lại.</string>
     <string name="golden_scan_failed">Quét tai chưa hoàn tất. Hãy thử lại.</string>
     <string name="golden_refused">Tai nghe không bắt đầu bài kiểm tra. Hãy thử lại.</string>
+    <string name="test_busy_other_device">Tai nghe đang bận với một thiết bị khác đã kết nối. Hãy tạm dừng âm thanh hoặc ngắt kết nối thiết bị đó, rồi thử lại.</string>
     <string name="golden_again">Thử lại</string>
     <string name="golden_boost">Mức tăng cường</string>
     <string name="pnc_title">Chống ồn cá nhân hóa</string>
@@ -483,6 +489,7 @@
     <string name="dual_not_connected">Chưa kết nối</string>
     <string name="dual_connect_q">Kết nối %1$s?</string>
     <string name="dual_disconnect_q">Ngắt kết nối %1$s?</string>
+    <string name="dual_forget_body">Tai nghe sẽ xóa thiết bị này. Để dùng lại, hãy ghép nối lại.</string>
     <string name="dual_preferred">Thiết bị ưu tiên</string>
     <string name="dual_preferred_auto">Tự động</string>
     <string name="dual_preferred_sub">Khi ở trong phạm vi, tai nghe sẽ kết nối với thiết bị này trước.</string>
@@ -866,8 +873,27 @@
     <string name="sc_color_blue">Xanh dương</string>
     <string name="sc_color_purple">Tím</string>
     <string name="sc_color_white">Trắng</string>
-    <string name="settings_engine_title">Engine mới</string>
-    <string name="settings_engine_sub">Engine mới điều khiển tai nghe. Tắt nếu có gì hoạt động kém hơn; ứng dụng sẽ dùng engine cũ. Áp dụng từ lần kết nối tiếp theo. Tai nghe Soundcore luôn dùng engine này.</string>
-    <string name="sc_find_sub">Phát âm thanh trên một bên tai nghe</string>
-    <string name="sc_find_hint">Điện thoại phát tiếng bíp trên bên tai nghe bạn chọn. Hãy tháo tai nghe ra trước.</string>
+    <string name="sc_find_sub">Phát âm thanh trên tai nghe</string>
+    <string name="sc_find_hint">Điện thoại phát tiếng bíp trên bên tai nghe bạn chọn. Hãy tháo tai nghe ra trước. Tiếng bíp to dần sau mỗi giây.</string>
+    <string name="sc_find_both">Cả hai</string>
+    <string name="sc_hearid_prepare">Tìm nơi yên tĩnh, tạm dừng mọi âm thanh và đeo cả hai tai nghe. Mỗi tai nghe 9 âm. Mỗi lần hãy trả lời bạn có nghe thấy không.</string>
+    <string name="sc_hearid_step">Âm %1$d trên %2$d. Bạn có nghe thấy không?</string>
+    <string name="sc_hearid_yes">Tôi nghe thấy</string>
+    <string name="sc_hearid_no">Tôi không nghe thấy</string>
+    <string name="sc_hearid_vary">Hai kết quả 1 kHz khác nhau quá nhiều. Hãy thử lại ở nơi yên tĩnh hơn.</string>
+    <string name="lowbat_title">Cảnh báo pin yếu</string>
+    <string name="lowbat_main_sub">Cảnh báo một lần khi tai nghe yếu</string>
+    <string name="lowbat_buds">Mức pin tai nghe</string>
+    <string name="lowbat_buds_sub">Cảnh báo khi tai nghe yếu hơn đạt mức này</string>
+    <string name="lowbat_notif">Thông báo</string>
+    <string name="lowbat_notif_sub">Hiện tin nhắn khi mức pin thấp</string>
+    <string name="lowbat_sound">Âm thanh</string>
+    <string name="lowbat_sound_sub">Phát âm thanh qua tai nghe</string>
+    <string name="lowbat_tone">Âm thanh cảnh báo</string>
+    <string name="lowbat_default_tone">Âm mặc định</string>
+    <string name="lowbat_play">Phát</string>
+    <string name="lowbat_choose">Chọn tệp âm thanh</string>
+    <string name="lowbat_reset">Dùng âm mặc định</string>
+    <string name="lowbat_msg_buds">Pin tai nghe yếu: %1$d %%</string>
+    <string name="fall_msg">Một tai nghe có thể đã rơi ra. Hãy kiểm tra tai nghe ngay.</string>
 </resources>

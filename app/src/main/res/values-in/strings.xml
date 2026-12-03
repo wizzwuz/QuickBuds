@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Menaikkan bitrate dan laju sampel, hingga 192 kHz</string>
     <string name="row_hires_sub_off">Bitrate dan laju sampel standar (48 kHz)</string>
     <string name="row_hires_sub_codec">Ponsel memutar %1$s. Untuk efek penuh, pilih %2$s di setelan Bluetooth ponsel</string>
+    <string name="row_hires_sub_pc">Komputer memutar %1$s. Audio berkualitas tinggi memerlukan LHDC atau LDAC, yang tidak dipakai komputer ini dengan earbud ini.</string>
     <string name="hires_needs_codec">Pilih dulu %2$s untuk earbud ini di setelan Bluetooth ponsel. Ponsel sekarang memutar %1$s.</string>
     <string name="codec_dialog_title">Earbud akan terhubung ulang</string>
     <string name="codec_dialog_accept">Terima</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Jeda saat tidur</string>
     <string name="row_sleep_sub">Menghentikan musik jika Anda tertidur</string>
     <string name="row_lost_title">Pengingat kehilangan</string>
+    <string name="row_lost_title_experimental">Pengingat kehilangan (eksperimental)</string>
     <string name="row_lost_sub">Mengingatkan saat earbud mungkin hilang</string>
     <string name="row_find_phone_title">Cari ponsel</string>
     <string name="row_find_phone_sub">Gerakan earbud membunyikan ponsel ini</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Lagu sebelumnya</string>
     <string name="gesture_action_next">Lagu berikutnya</string>
     <string name="gesture_action_assistant">Asisten suara</string>
+    <string name="gesture_action_open_app">Buka aplikasi</string>
+    <string name="gesture_open_app_named">Buka %1$s</string>
+    <string name="open_app_hint">Gestur membuka aplikasi ini. Ketuk sekali dan pilih QuickBuds dengan “Selalu” di dialog sistem. Jika aplikasi lain terbuka, hapus setelan default-nya di pengaturan sistem.</string>
     <string name="gesture_action_game">Mode game</string>
     <string name="gesture_action_volume">Kontrol volume</string>
     <string name="gesture_action_switch_track">Ganti lagu</string>
@@ -455,6 +460,7 @@
     <string name="golden_stopped_wear">Satu earbud terlepas. Pasang keduanya lalu coba lagi.</string>
     <string name="golden_scan_failed">Pemindaian telinga tidak selesai. Coba lagi.</string>
     <string name="golden_refused">Earbud tidak memulai tes. Coba lagi.</string>
+    <string name="test_busy_other_device">Earbud sedang sibuk dengan perangkat lain yang terhubung. Jeda audionya atau putuskan sambungannya, lalu coba lagi.</string>
     <string name="golden_again">Coba lagi</string>
     <string name="golden_boost">Penguatan</string>
     <string name="pnc_title">Peredam bising personal</string>
@@ -483,6 +489,7 @@
     <string name="dual_not_connected">Tidak terhubung</string>
     <string name="dual_connect_q">Hubungkan %1$s?</string>
     <string name="dual_disconnect_q">Putuskan %1$s?</string>
+    <string name="dual_forget_body">Earbud menghapus perangkat ini. Untuk menggunakannya lagi, sambungkan ulang.</string>
     <string name="dual_preferred">Perangkat pilihan</string>
     <string name="dual_preferred_auto">Otomatis</string>
     <string name="dual_preferred_sub">Saat dalam jangkauan, earbud terhubung ke perangkat ini lebih dulu.</string>
@@ -866,8 +873,27 @@
     <string name="sc_color_blue">Biru</string>
     <string name="sc_color_purple">Ungu</string>
     <string name="sc_color_white">Putih</string>
-    <string name="settings_engine_title">Mesin baru</string>
-    <string name="settings_engine_sub">Mesin baru mengendalikan earbud. Matikan jika ada yang bekerja lebih buruk; aplikasi lalu memakai yang lama. Berlaku pada koneksi berikutnya. Earbud Soundcore selalu memakainya.</string>
-    <string name="sc_find_sub">Putar nada di satu earbud</string>
-    <string name="sc_find_hint">Ponsel memutar bunyi bip di earbud yang Anda pilih. Lepaskan earbud terlebih dahulu.</string>
+    <string name="sc_find_sub">Putar nada di earbud</string>
+    <string name="sc_find_hint">Ponsel memutar bunyi bip di earbud yang Anda pilih. Lepaskan earbud terlebih dahulu. Bunyi bip makin keras setiap detik.</string>
+    <string name="sc_find_both">Keduanya</string>
+    <string name="sc_hearid_prepare">Cari tempat yang tenang, jeda semua audio, dan pakai kedua earbud. Setiap telinga mendengar 9 nada. Jawab setiap kali apakah Anda mendengarnya.</string>
+    <string name="sc_hearid_step">Nada %1$d dari %2$d. Anda mendengarnya?</string>
+    <string name="sc_hearid_yes">Saya dengar</string>
+    <string name="sc_hearid_no">Saya tidak dengar</string>
+    <string name="sc_hearid_vary">Dua hasil 1 kHz terlalu berbeda. Coba lagi di tempat yang lebih tenang.</string>
+    <string name="lowbat_title">Peringatan baterai lemah</string>
+    <string name="lowbat_main_sub">Beri peringatan sekali saat earbud hampir habis</string>
+    <string name="lowbat_buds">Level earbud</string>
+    <string name="lowbat_buds_sub">Beri peringatan saat earbud yang lebih rendah mencapai level ini</string>
+    <string name="lowbat_notif">Notifikasi</string>
+    <string name="lowbat_notif_sub">Tampilkan pesan saat level rendah</string>
+    <string name="lowbat_sound">Suara</string>
+    <string name="lowbat_sound_sub">Putar suara melalui earbud</string>
+    <string name="lowbat_tone">Suara peringatan</string>
+    <string name="lowbat_default_tone">Nada default</string>
+    <string name="lowbat_play">Putar</string>
+    <string name="lowbat_choose">Pilih file audio</string>
+    <string name="lowbat_reset">Gunakan nada default</string>
+    <string name="lowbat_msg_buds">Baterai earbud lemah: %1$d %%</string>
+    <string name="fall_msg">Sebuah earbud mungkin terjatuh. Periksa earbud kamu sekarang.</string>
 </resources>

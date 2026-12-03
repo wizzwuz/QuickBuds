@@ -3,6 +3,7 @@
 
 use crate::gesture_logic::*;
 use crate::home_logic::{self, ROWS};
+use crate::cmd::DeviceAct;
 use crate::icons;
 use crate::session::{Cmd, Snapshot};
 use crate::tr;
@@ -117,6 +118,8 @@ pub fn earbud_json(s: &Snapshot) -> Value {
                 "choices": ([0u8, 1].into_iter().filter_map(|v| Some(json!({ "v": v, "label": head_label(v)? }))).collect::<Vec<_>>()) })),
             _ => None,
         };
+        // HeyMelody lists the lost reminder only on some models. Other buds that report switch 16 get "experimental".
+        let title = if id == 0x16 && !crate::profile::Profile(s.model).lost_reminder() { "row_lost_title_experimental" } else { title };
         rows.push(json!({ "id": id, "icon": icon_key(icon), "title": tr(title), "sub": tr(sub), "on": v == 1, "busy": s.busy.contains(&id),
             "confirm": confirm.map(tr), "confirmOff": confirm_off, "pick": pick }));
     }
@@ -148,7 +151,9 @@ pub fn earbud_json(s: &Snapshot) -> Value {
         // High-quality audio and 3D audio: the confirmation texts and the pickers of the Overview rows.
         "hq": {
             "confirm": tr(if !picker && home_logic::spatial_on(s) && home_logic::exclusive(s) { "codec_msg_hires_drops_spatial" } else { "codec_msg_reconnect" }),
-            "picker": picker, "codec": s.codec.map(codec_name), "locked": picker && !matches!(s.codec, Some(3 | 8)),
+            "picker": picker, "codec": s.codec.map(codec_name), "locked": home_logic::hires_locked(s),
+            // Why the switch is dimmed (reports 218, 233, 246 marked it broken).
+            "lockedText": home_logic::hires_locked(s).then(|| tr("row_hires_sub_pc").replace("%1$s", &s.codec.map(codec_name).unwrap_or_default())),
             "choices": ([8u8, 7, 3, 6, 5, 4, 2, 1].into_iter().filter(|c| s.codecs.contains(c)).map(|c| json!({ "v": c, "label": codec_name(c) })).collect::<Vec<_>>()),
             "cur": s.codec, "on": hires_on,
         },
@@ -180,10 +185,16 @@ pub fn models_json(s: &Snapshot) -> Value {
         }).collect();
         json!({ "brand": brand, "rows": rows })
     }).collect();
+    // Soundcore buds give their model in the state packet; a pick counts only when they do not (a renamed device).
+    let mut soundcore: Vec<Value> = buds_core::oppo::types::soundcore_models().iter()
+        .map(|m| json!({ "id": m["id"], "name": m["name"] })).collect();
+    soundcore.sort_by_key(|m| m["name"].as_str().unwrap_or("").to_lowercase());
+    let sc_pick = crate::load_settings()["model_manual_soundcore"].as_str().unwrap_or("").to_string();
     let detected = s.detected.and_then(|m| m["name"].as_str());
     json!({
         "sections": sections,
-        "current": if s.manual { s.model.and_then(|m| m["id"].as_str()).unwrap_or("") } else { "" },
+        "soundcore": soundcore,
+        "current": if s.manual { s.model.and_then(|m| m["id"].as_str()).unwrap_or("").to_string() } else { sc_pick },
         "detected": match detected {
             Some(n) => tr("model_detected").replace("%1$s", n),
             None => tr("model_not_detected"),
@@ -196,15 +207,22 @@ fn dual_has(s: &Snapshot, f: &str) -> bool {
     crate::profile::Profile(s.model).dual_device(f) && (s.caps.supports(CMD_MULTI_CONNECT) || s.manual)
 }
 
+/// An action on another device works: HeyMelody's `0x0429` (the model lists `f`) or realme Link's `0x040B` (its models).
+fn dual_can(s: &Snapshot, f: &str) -> bool {
+    let p = crate::profile::Profile(s.model);
+    device_route(p.dual_device(f), p.device_action(), |c| s.caps.supports(c) || s.manual).is_some()
+}
+
 /// The rows shown: only connected devices, every device with the device manager.
 fn dual_shown(s: &Snapshot) -> Vec<&PairedDevice> {
-    let manages = dual_has(s, "connectDisconnectDevice");
+    let manages = dual_can(s, "connectDisconnectDevice");
     s.devices.iter().filter(|d| d.connected || manages).collect()
 }
 
 /// Dual connection: the devices the buds list, and on models with the device manager the preferred device.
 pub fn dual_json(s: &Snapshot) -> Value {
-    let manages = dual_has(s, "connectDisconnectDevice");
+    let manages = dual_can(s, "connectDisconnectDevice");
+    let forgets = dual_can(s, "unpairDevice");
     let idx = s.preferred.and_then(|m| s.devices.iter().position(|d| d.mac == m));
     let preferred = match (s.preferred, idx) {
         (None, _) => tr("dual_preferred_auto"),
@@ -217,6 +235,7 @@ pub fn dual_json(s: &Snapshot) -> Value {
         "preferredChoices": std::iter::once(tr("dual_preferred_auto")).chain(s.devices.iter().map(|d| d.name.clone())).collect::<Vec<_>>(),
         "devices": dual_shown(s).iter().map(|d| json!({
             "name": d.name, "connected": d.connected, "this": d.this_device, "can": manages && !d.this_device,
+            "forget": forgets && !d.this_device, "forgetAsk": tr("sc_forget_q").replace("%1$s", &d.name),
             "state": tr(if d.this_device { "dual_connected_this" } else if d.connected { "dual_connected" } else { "dual_not_connected" }),
             "ask": tr(if d.connected { "dual_disconnect_q" } else { "dual_connect_q" }).replace("%1$s", &d.name),
             "action": tr(if d.connected { "conn_action_disconnect" } else { "conn_action_connect" }),
@@ -261,17 +280,18 @@ pub fn commands(s: &Snapshot, cmd: &Value) -> Option<Vec<Cmd>> {
         "dual_open" => vec![Cmd::DualReads(dual_has(s, "setPriorityDevice"))],
         "dev_toggle" => {
             let d = *dual_shown(s).get(cmd["i"].as_u64()? as usize)?;
-            if !dual_has(s, "connectDisconnectDevice") || d.this_device { return None; }
-            vec![Cmd::ConnectDevice(d.mac, !d.connected)]
+            if !dual_can(s, "connectDisconnectDevice") || d.this_device { return None; }
+            vec![Cmd::DeviceAct(d.mac, if d.connected { DeviceAct::Disconnect } else { DeviceAct::Connect })]
+        }
+        "dev_forget" => {
+            let d = *dual_shown(s).get(cmd["i"].as_u64()? as usize)?;
+            if !dual_can(s, "unpairDevice") || d.this_device { return None; }
+            vec![Cmd::DeviceAct(d.mac, DeviceAct::Forget)]
         }
         // 0 = automatic, else a device of the list, 1-based.
         "preferred" => {
             let v = cmd["v"].as_u64()? as usize;
             vec![Cmd::Preferred(if v == 0 { None } else { s.devices.get(v - 1).map(|d| d.mac) })]
-        }
-        "model" => {
-            crate::save_setting("model_manual", cmd["id"].as_str().filter(|x| !x.is_empty()).map_or(Value::Null, |x| x.into()));
-            vec![Cmd::ModelPicked]
         }
         _ => return None,
     })

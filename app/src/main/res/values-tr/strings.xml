@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Bit hızını ve örnekleme hızını artırır, 192 kHz\'e kadar</string>
     <string name="row_hires_sub_off">Standart bit hızı ve örnekleme hızı (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon %1$s çalıyor. Tam etki için telefonun Bluetooth ayarlarından %2$s seçin</string>
+    <string name="row_hires_sub_pc">Bilgisayar %1$s çalıyor. Yüksek kaliteli ses LHDC veya LDAC gerektirir; bu bilgisayar bu kulaklıklarla bunları kullanmaz.</string>
     <string name="hires_needs_codec">Önce telefonun Bluetooth ayarlarından bu kulaklık için %2$s seçin. Telefon şu anda %1$s çalıyor.</string>
     <string name="codec_dialog_title">Kulaklıklar yeniden bağlanacak</string>
     <string name="codec_dialog_accept">Kabul et</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Uykuda duraklat</string>
     <string name="row_sleep_sub">Uyuyakalırsanız müziği durdurur</string>
     <string name="row_lost_title">Kayıp hatırlatıcısı</string>
+    <string name="row_lost_title_experimental">Kayıp hatırlatıcısı (deneysel)</string>
     <string name="row_lost_sub">Bir kulaklık kaybolabilirse seni uyarır</string>
     <string name="row_find_phone_title">Telefonu bul</string>
     <string name="row_find_phone_sub">Kulaklık hareketi bu telefonu çaldırır</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Önceki parça</string>
     <string name="gesture_action_next">Sonraki parça</string>
     <string name="gesture_action_assistant">Sesli asistan</string>
+    <string name="gesture_action_open_app">Uygulama aç</string>
+    <string name="gesture_open_app_named">%1$s uygulamasını aç</string>
+    <string name="open_app_hint">Hareket bu uygulamayı açar. Bir kez dokunun ve sistem iletişim kutusunda QuickBuds’ı “Her zaman” ile seçin. Başka bir uygulama açılırsa sistem ayarlarında onun varsayılanlarını temizleyin.</string>
     <string name="gesture_action_game">Oyun modu</string>
     <string name="gesture_action_volume">Ses düzeyi</string>
     <string name="gesture_action_switch_track">Parça değiştir</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Bir kulaklık çıkarıldı. İkisini de takıp tekrar deneyin.</string>
     <string name="golden_scan_failed">Kulak taraması tamamlanmadı. Tekrar deneyin.</string>
     <string name="golden_refused">Kulaklıklar testi başlatmadı. Tekrar deneyin.</string>
+    <string name="test_busy_other_device">Kulaklıklarınız bağlı başka bir cihazla meşgul. O cihazdaki sesi duraklatın veya bağlantısını kesin, sonra tekrar deneyin.</string>
     <string name="golden_again">Tekrar dene</string>
     <string name="golden_boost">Güçlendirme</string>
     <string name="pnc_title">Kişiselleştirilmiş gürültü engelleme</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Bağlı değil</string>
     <string name="dual_connect_q">%1$s bağlansın mı?</string>
     <string name="dual_disconnect_q">%1$s bağlantısı kesilsin mi?</string>
+    <string name="dual_forget_body">Kulaklık bu cihazı kaldırır. Yeniden kullanmak için tekrar eşleştirin.</string>
     <string name="dual_preferred">Tercih edilen cihaz</string>
     <string name="dual_preferred_auto">Otomatik</string>
     <string name="dual_preferred_sub">Menzildeyken kulaklıklar önce bu cihaza bağlanır.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Mavi</string>
     <string name="sc_color_purple">Mor</string>
     <string name="sc_color_white">Beyaz</string>
-    <string name="settings_engine_title">Yeni motor</string>
-    <string name="settings_engine_sub">Yeni motor kulaklıkları yönetir. Bir şey daha kötü çalışırsa kapatın; uygulama eskisini kullanır. Bir sonraki bağlantıda geçerli olur. Soundcore kulaklıklar hep bunu kullanır.</string>
-    <string name="sc_find_sub">Tek kulaklıkta ses çal</string>
-    <string name="sc_find_hint">Telefon seçtiğiniz kulaklıkta bip sesi çalar. Önce kulaklıkları çıkarın.</string>
+    <string name="sc_find_sub">Kulaklıklarda ses çal</string>
+    <string name="sc_find_hint">Telefon seçtiğiniz kulaklıkta bip sesi çalar. Önce kulaklıkları çıkarın. Bip sesi her saniye yükselir.</string>
+    <string name="sc_find_both">İkisi de</string>
+    <string name="sc_hearid_prepare">Sessiz bir yer bulun, sesi duraklatın ve iki kulaklığı da takın. Her kulak 9 ton duyar. Her seferinde duyup duymadığınızı yanıtlayın.</string>
+    <string name="sc_hearid_step">Ton %1$d / %2$d. Duyuyor musunuz?</string>
+    <string name="sc_hearid_yes">Duyuyorum</string>
+    <string name="sc_hearid_no">Duymuyorum</string>
+    <string name="sc_hearid_vary">İki 1 kHz sonucu birbirinden çok farklı. Daha sessiz bir yerde tekrar deneyin.</string>
+    <string name="lowbat_title">Düşük pil uyarısı</string>
+    <string name="lowbat_main_sub">Kulaklıklar azaldığında bir kez uyar</string>
+    <string name="lowbat_buds">Kulaklık seviyesi</string>
+    <string name="lowbat_buds_sub">Düşük olan kulaklık bu seviyeye ulaşınca uyar</string>
+    <string name="lowbat_notif">Bildirim</string>
+    <string name="lowbat_notif_sub">Seviye düşükken bir mesaj göster</string>
+    <string name="lowbat_sound">Ses</string>
+    <string name="lowbat_sound_sub">Kulaklıktan bir ses çal</string>
+    <string name="lowbat_tone">Uyarı sesi</string>
+    <string name="lowbat_default_tone">Varsayılan ton</string>
+    <string name="lowbat_play">Çal</string>
+    <string name="lowbat_choose">Ses dosyası seç</string>
+    <string name="lowbat_reset">Varsayılan tonu kullan</string>
+    <string name="lowbat_msg_buds">Kulaklık pili düşük: %1$d %%</string>
+    <string name="fall_msg">Bir kulaklık düşmüş olabilir. Kulaklıklarını şimdi kontrol et.</string>
 </resources>

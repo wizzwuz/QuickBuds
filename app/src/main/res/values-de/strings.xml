@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Erhöht Bitrate und Abtastrate, bis zu 192 kHz</string>
     <string name="row_hires_sub_off">Standard-Bitrate und Abtastrate (48 kHz)</string>
     <string name="row_hires_sub_codec">Das Handy spielt %1$s. Für die volle Wirkung wähle %2$s in den Bluetooth-Einstellungen des Handys</string>
+    <string name="row_hires_sub_pc">Der Computer spielt %1$s. Hochwertiger Klang braucht LHDC oder LDAC, und diese nutzt der Computer mit diesen Ohrhörern nicht.</string>
     <string name="hires_needs_codec">Wähle zuerst %2$s für diese Ohrhörer in den Bluetooth-Einstellungen des Handys. Das Handy spielt jetzt %1$s.</string>
     <string name="codec_dialog_title">Die Earbuds verbinden sich neu</string>
     <string name="codec_dialog_accept">Akzeptieren</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pause beim Einschlafen</string>
     <string name="row_sleep_sub">Stoppt die Musik, wenn du einschläfst</string>
     <string name="row_lost_title">Verlustwarnung</string>
+    <string name="row_lost_title_experimental">Verlustwarnung (experimentell)</string>
     <string name="row_lost_sub">Erinnert dich, wenn ein Ohrhörer verloren gehen könnte</string>
     <string name="row_find_phone_title">Telefon finden</string>
     <string name="row_find_phone_sub">Eine Ohrhörer-Geste lässt dieses Telefon klingeln</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Vorheriger Titel</string>
     <string name="gesture_action_next">Nächster Titel</string>
     <string name="gesture_action_assistant">Sprachassistent</string>
+    <string name="gesture_action_open_app">App öffnen</string>
+    <string name="gesture_open_app_named">%1$s öffnen</string>
+    <string name="open_app_hint">Die Geste öffnet diese App. Tippe sie einmal an und wähle im Systemdialog QuickBuds mit „Immer“. Öffnet sich eine andere App, lösche ihre Standardeinstellungen in den Systemeinstellungen.</string>
     <string name="gesture_action_game">Spielmodus</string>
     <string name="gesture_action_volume">Lautstärke</string>
     <string name="gesture_action_switch_track">Titel wechseln</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Ein Earbud wurde herausgenommen. Setze beide ein und versuche es erneut.</string>
     <string name="golden_scan_failed">Der Ohrscan wurde nicht abgeschlossen. Versuche es erneut.</string>
     <string name="golden_refused">Die Ohrhörer haben den Test nicht gestartet. Versuche es erneut.</string>
+    <string name="test_busy_other_device">Deine Earbuds sind mit einem anderen verbundenen Gerät beschäftigt. Pausiere dort die Wiedergabe oder trenne es und versuche es erneut.</string>
     <string name="golden_again">Erneut versuchen</string>
     <string name="golden_boost">Verstärkung</string>
     <string name="pnc_title">Personalisierte Geräuschunterdrückung</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Nicht verbunden</string>
     <string name="dual_connect_q">%1$s verbinden?</string>
     <string name="dual_disconnect_q">%1$s trennen?</string>
+    <string name="dual_forget_body">Die Earbuds entfernen dieses Gerät. Um es wieder zu nutzen, kopple es erneut.</string>
     <string name="dual_preferred">Bevorzugtes Gerät</string>
     <string name="dual_preferred_auto">Automatisch</string>
     <string name="dual_preferred_sub">Wenn es in Reichweite ist, verbinden sich die Ohrhörer zuerst damit.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Blau</string>
     <string name="sc_color_purple">Lila</string>
     <string name="sc_color_white">Weiß</string>
-    <string name="settings_engine_title">Neue Engine</string>
-    <string name="settings_engine_sub">Die neue Engine steuert die Ohrhörer. Schalten Sie sie aus, wenn etwas schlechter läuft; die App nutzt dann die alte. Gilt ab der nächsten Verbindung. Soundcore-Ohrhörer nutzen sie immer.</string>
-    <string name="sc_find_sub">Ton auf einem Earbud abspielen</string>
-    <string name="sc_find_hint">Das Telefon spielt einen Piepton auf dem gewählten Earbud. Nimm die Earbuds vorher heraus.</string>
+    <string name="sc_find_sub">Ton auf den Earbuds abspielen</string>
+    <string name="sc_find_hint">Das Telefon spielt einen Piepton auf dem gewählten Earbud. Nimm die Earbuds vorher heraus. Der Piepton wird jede Sekunde lauter.</string>
+    <string name="sc_find_both">Beide</string>
+    <string name="sc_hearid_prepare">Such dir einen ruhigen Ort, pausiere jede Wiedergabe und setze beide Earbuds ein. Jedes Ohr hört 9 Töne. Antworte jedes Mal, ob du ihn hörst.</string>
+    <string name="sc_hearid_step">Ton %1$d von %2$d. Hörst du ihn?</string>
+    <string name="sc_hearid_yes">Ich höre ihn</string>
+    <string name="sc_hearid_no">Ich höre ihn nicht</string>
+    <string name="sc_hearid_vary">Die zwei Ergebnisse bei 1 kHz weichen zu stark ab. Versuche es an einem ruhigeren Ort.</string>
+    <string name="lowbat_title">Warnung bei niedrigem Akku</string>
+    <string name="lowbat_main_sub">Einmal warnen, wenn die Ohrhörer niedrig sind</string>
+    <string name="lowbat_buds">Stufe der Ohrhörer</string>
+    <string name="lowbat_buds_sub">Warnen, wenn der schwächere Ohrhörer diese Stufe erreicht</string>
+    <string name="lowbat_notif">Benachrichtigung</string>
+    <string name="lowbat_notif_sub">Eine Meldung zeigen, wenn ein Akkustand niedrig ist</string>
+    <string name="lowbat_sound">Ton</string>
+    <string name="lowbat_sound_sub">Einen Ton über die Ohrhörer abspielen</string>
+    <string name="lowbat_tone">Warnton</string>
+    <string name="lowbat_default_tone">Standardton</string>
+    <string name="lowbat_play">Abspielen</string>
+    <string name="lowbat_choose">Audiodatei wählen</string>
+    <string name="lowbat_reset">Standardton verwenden</string>
+    <string name="lowbat_msg_buds">Akku der Ohrhörer niedrig: %1$d %%</string>
+    <string name="fall_msg">Ein Ohrhörer ist möglicherweise herausgefallen. Prüfe jetzt deine Ohrhörer.</string>
 </resources>

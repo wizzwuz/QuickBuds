@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.protocol.GoldenSound
 import com.spizganed.quickbuds.widget.WidgetStateStore
-import com.spizganed.quickbuds.protocol.HearingCommands
+import com.spizganed.quickbuds.protocol.GoldenOps
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,7 +24,7 @@ import kotlin.random.Random
 class GoldenTestSheet(
     private val activity: Activity,
     private val scan: Boolean,
-    private val send: (Array<ByteArray>) -> Unit,
+    private val send: (Array<org.json.JSONObject>) -> Unit,
     private val onSaved: (GoldenSound.Record) -> Unit
 ) {
     private enum class State { IDLE, SCAN, TEST, FINISH, DONE }
@@ -82,10 +82,10 @@ class GoldenTestSheet(
         if (scan) {
             state = State.SCAN
             sheet.title(s(R.string.golden_scanning)).message(s(R.string.golden_scan_hint)).confirm("…") {}
-            send(arrayOf(HearingCommands.earScan(true, uid)))
+            send(arrayOf(GoldenOps.earScan(true, uid)))
             handler.postDelayed(scanTimeout, 15_000)
         } else {
-            send(arrayOf(HearingCommands.hearingTest(true)))
+            send(arrayOf(GoldenOps.hearingTest(true)))
             begin(0)
         }
     }
@@ -95,7 +95,7 @@ class GoldenTestSheet(
         if (state != State.SCAN || id != uid) return
         handler.removeCallbacks(scanTimeout)
         scanData = data
-        send(arrayOf(HearingCommands.earScan(false, uid), HearingCommands.hearingTest(true)))
+        send(arrayOf(GoldenOps.earScan(false, uid), GoldenOps.hearingTest(true)))
         begin(0)
     }
 
@@ -118,7 +118,7 @@ class GoldenTestSheet(
         handler.removeCallbacks(tone)
         panel.visibility = View.GONE
         sheet.title(s(R.string.golden_creating)).message(null).confirm("…") {}
-        send(arrayOf(HearingCommands.hearingToneStop(), HearingCommands.hearingTest(false), HearingCommands.hearingFilter(uid, values)))
+        send(arrayOf(GoldenOps.toneStop(), GoldenOps.hearingTest(false), GoldenOps.filter(uid, values)))
         handler.postDelayed(filterTimeout, 3_000)
     }
 
@@ -154,8 +154,7 @@ class GoldenTestSheet(
             warnedLoud = true
             sheet.message(s(R.string.golden_loud))
         }
-        send(arrayOf(HearingCommands.hearingToneStop(),
-            HearingCommands.hearingTone(step / 6 + 1, step % 6 + 1, GoldenSound.STOPS[slider.value])))
+        send(arrayOf(GoldenOps.tone(step / 6 + 1, step % 6 + 1, GoldenSound.STOPS[slider.value])))
     }
 
     /** Status event `0x08` (kind 2 test, 4 scan): 1 / 3 audio playing, 5 a bud out, 7 / 10 / 255 failed. */
@@ -168,9 +167,14 @@ class GoldenTestSheet(
         }
     }
 
-    /** The buds acked a start or a tone with a non-zero status. */
-    fun refused() {
-        if (state == State.SCAN || state == State.TEST) stop(R.string.golden_refused)
+    /** The buds acked a start or a tone with a non-zero status: 8 or 9 audio plays, 15 another connected device is busy. */
+    fun refused(status: Int) {
+        if (state != State.SCAN && state != State.TEST) return
+        stop(when (status) {
+            8, 9 -> R.string.golden_stopped_music
+            15 -> R.string.test_busy_other_device
+            else -> R.string.golden_refused
+        })
     }
 
     private fun stop(reason: Int) {
@@ -184,8 +188,8 @@ class GoldenTestSheet(
         handler.removeCallbacks(tone)
         handler.removeCallbacks(scanTimeout)
         when (state) {
-            State.SCAN -> send(arrayOf(HearingCommands.earScan(false, uid)))
-            State.TEST -> send(arrayOf(HearingCommands.hearingToneStop(), HearingCommands.hearingTest(false)))
+            State.SCAN -> send(arrayOf(GoldenOps.earScan(false, uid)))
+            State.TEST -> send(arrayOf(GoldenOps.toneStop(), GoldenOps.hearingTest(false)))
             else -> {}
         }
         if (state != State.DONE) state = State.IDLE

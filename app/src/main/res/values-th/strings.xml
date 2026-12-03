@@ -39,6 +39,7 @@
     <string name="row_hires_sub">เพิ่มบิตเรตและอัตราการสุ่มตัวอย่าง สูงสุด 192 kHz</string>
     <string name="row_hires_sub_off">บิตเรตและอัตราการสุ่มตัวอย่างมาตรฐาน (48 kHz)</string>
     <string name="row_hires_sub_codec">โทรศัพท์กำลังเล่น %1$s หากต้องการผลเต็มที่ ให้เลือก %2$s ในการตั้งค่า Bluetooth ของโทรศัพท์</string>
+    <string name="row_hires_sub_pc">คอมพิวเตอร์เล่นด้วย %1$s เสียงคุณภาพสูงต้องใช้ LHDC หรือ LDAC ซึ่งคอมพิวเตอร์เครื่องนี้ไม่ใช้กับหูฟังนี้</string>
     <string name="hires_needs_codec">ก่อนอื่นให้เลือก %2$s สำหรับหูฟังนี้ในการตั้งค่า Bluetooth ของโทรศัพท์ โทรศัพท์กำลังเล่น %1$s อยู่</string>
     <string name="codec_dialog_title">หูฟังจะเชื่อมต่อใหม่</string>
     <string name="codec_dialog_accept">ยอมรับ</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">หยุดชั่วคราวเมื่อหลับ</string>
     <string name="row_sleep_sub">หยุดเพลงเมื่อคุณหลับ</string>
     <string name="row_lost_title">เตือนการสูญหาย</string>
+    <string name="row_lost_title_experimental">เตือนการสูญหาย (ทดลอง)</string>
     <string name="row_lost_sub">เตือนเมื่อหูฟังอาจหายไป</string>
     <string name="row_find_phone_title">ค้นหาโทรศัพท์</string>
     <string name="row_find_phone_sub">ท่าทางบนหูฟังทำให้โทรศัพท์เครื่องนี้ดัง</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">เพลงก่อนหน้า</string>
     <string name="gesture_action_next">เพลงถัดไป</string>
     <string name="gesture_action_assistant">ผู้ช่วยเสียง</string>
+    <string name="gesture_action_open_app">เปิดแอป</string>
+    <string name="gesture_open_app_named">เปิด %1$s</string>
+    <string name="open_app_hint">ท่าทางนี้จะเปิดแอปนี้ แตะหนึ่งครั้งแล้วเลือก QuickBuds พร้อมกด “เสมอ” ในกล่องโต้ตอบของระบบ หากแอปอื่นเปิดขึ้น ให้ล้างค่าเริ่มต้นของแอปนั้นในการตั้งค่าระบบ</string>
     <string name="gesture_action_game">โหมดเกม</string>
     <string name="gesture_action_volume">ปรับระดับเสียง</string>
     <string name="gesture_action_switch_track">เปลี่ยนเพลง</string>
@@ -455,6 +460,7 @@
     <string name="golden_stopped_wear">หูฟังหลุดออก ใส่ทั้งสองข้างแล้วลองอีกครั้ง</string>
     <string name="golden_scan_failed">การสแกนหูไม่เสร็จ ลองอีกครั้ง</string>
     <string name="golden_refused">หูฟังไม่เริ่มการทดสอบ ลองอีกครั้ง</string>
+    <string name="test_busy_other_device">หูฟังกำลังใช้งานกับอุปกรณ์อื่นที่เชื่อมต่ออยู่ หยุดเสียงชั่วคราวหรือยกเลิกการเชื่อมต่ออุปกรณ์นั้น แล้วลองอีกครั้ง</string>
     <string name="golden_again">ลองอีกครั้ง</string>
     <string name="golden_boost">การเพิ่มเสียง</string>
     <string name="pnc_title">การตัดเสียงรบกวนเฉพาะบุคคล</string>
@@ -483,6 +489,7 @@
     <string name="dual_not_connected">ไม่ได้เชื่อมต่อ</string>
     <string name="dual_connect_q">เชื่อมต่อ %1$s ไหม</string>
     <string name="dual_disconnect_q">ยกเลิกการเชื่อมต่อ %1$s ไหม</string>
+    <string name="dual_forget_body">หูฟังจะลบอุปกรณ์นี้ หากต้องการใช้อีกครั้ง ให้จับคู่ใหม่</string>
     <string name="dual_preferred">อุปกรณ์ที่ต้องการ</string>
     <string name="dual_preferred_auto">อัตโนมัติ</string>
     <string name="dual_preferred_sub">เมื่ออยู่ในระยะ หูฟังจะเชื่อมต่อกับอุปกรณ์นี้ก่อน</string>
@@ -866,8 +873,27 @@
     <string name="sc_color_blue">น้ำเงิน</string>
     <string name="sc_color_purple">ม่วง</string>
     <string name="sc_color_white">ขาว</string>
-    <string name="settings_engine_title">เอนจินใหม่</string>
-    <string name="settings_engine_sub">เอนจินใหม่ควบคุมหูฟัง ปิดหากมีบางอย่างทำงานแย่ลง แอปจะใช้เอนจินเดิม มีผลเมื่อเชื่อมต่อครั้งถัดไป หูฟัง Soundcore ใช้เอนจินนี้เสมอ</string>
-    <string name="sc_find_sub">เล่นเสียงที่หูฟังข้างเดียว</string>
-    <string name="sc_find_hint">โทรศัพท์จะเล่นเสียงบี๊บที่หูฟังข้างที่คุณเลือก ถอดหูฟังออกก่อน</string>
+    <string name="sc_find_sub">เล่นเสียงที่หูฟัง</string>
+    <string name="sc_find_hint">โทรศัพท์จะเล่นเสียงบี๊บที่หูฟังข้างที่คุณเลือก ถอดหูฟังออกก่อน เสียงบี๊บจะดังขึ้นทุกวินาที</string>
+    <string name="sc_find_both">ทั้งสองข้าง</string>
+    <string name="sc_hearid_prepare">หาที่เงียบ หยุดเสียงทั้งหมด แล้วใส่หูฟังทั้งสองข้าง แต่ละหูจะได้ยิน 9 เสียง ตอบทุกครั้งว่าคุณได้ยินหรือไม่</string>
+    <string name="sc_hearid_step">เสียงที่ %1$d จาก %2$d คุณได้ยินไหม</string>
+    <string name="sc_hearid_yes">ได้ยิน</string>
+    <string name="sc_hearid_no">ไม่ได้ยิน</string>
+    <string name="sc_hearid_vary">ผลลัพธ์ 1 kHz ทั้งสองต่างกันมากเกินไป ลองใหม่ในที่ที่เงียบกว่านี้</string>
+    <string name="lowbat_title">แจ้งเตือนแบตเตอรี่ต่ำ</string>
+    <string name="lowbat_main_sub">แจ้งเตือนหนึ่งครั้งเมื่อแบตเตอรี่หูฟังต่ำ</string>
+    <string name="lowbat_buds">ระดับของหูฟัง</string>
+    <string name="lowbat_buds_sub">แจ้งเตือนเมื่อหูฟังข้างที่ต่ำกว่าถึงระดับนี้</string>
+    <string name="lowbat_notif">การแจ้งเตือน</string>
+    <string name="lowbat_notif_sub">แสดงข้อความเมื่อระดับต่ำ</string>
+    <string name="lowbat_sound">เสียง</string>
+    <string name="lowbat_sound_sub">เล่นเสียงผ่านหูฟัง</string>
+    <string name="lowbat_tone">เสียงแจ้งเตือน</string>
+    <string name="lowbat_default_tone">เสียงเริ่มต้น</string>
+    <string name="lowbat_play">เล่น</string>
+    <string name="lowbat_choose">เลือกไฟล์เสียง</string>
+    <string name="lowbat_reset">ใช้เสียงเริ่มต้น</string>
+    <string name="lowbat_msg_buds">แบตเตอรี่หูฟังต่ำ: %1$d %%</string>
+    <string name="fall_msg">หูฟังข้างหนึ่งอาจหลุดตก ตรวจสอบหูฟังของคุณตอนนี้</string>
 </resources>

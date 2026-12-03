@@ -6,19 +6,39 @@ the service and the UI. It never reads a brand's frames.
 
 ## The driver
 
-A driver does no I/O. It never blocks and never reads a clock or a file.
+A driver does no I/O. It never blocks and never reads a clock or a file. Each brand has one driver. All drivers
+implement `BudsDriver` (`core/src/driver.rs`):
 
 | Input | Meaning |
 |---|---|
 | `connected(now, name)` | The shell opened the link. The init sequence starts. |
 | `on_bytes(now, unix, bytes)` | Bytes from the socket. |
-| `command(now, Cmd)` | A request from the UI. |
+| `command(now, json)` | A request from the UI, as `{"c": <name>, ...}`. None: the brand has no such command. |
 | `tick(now)` | The clock. The shell calls it at `next_wake()` or sooner. |
-| `disconnected(now)` | The link is gone. |
+| `disconnected(now)` | The link is gone. The OPPO state keeps the last buds' model, bitmap and switches, so the rows stay. |
+| `case_stand_in(now, level, charging)` | A case level from the BLE advertisement, after `CaseUnknown`. |
 
-Each input returns a list of effects: `Send(bytes)`, `Log`, `State` (the state changed), `Save(key, value)`, `Ready`.
-A wait between two frames is a step in the driver's queue. The shell passes the user's settings in (`Settings`).
-`core/src/oppo/driver.rs` is the first driver.
+Each input returns a list of effects (`driver::Effect`): `Send(bytes)`, `Log`, `State` (the state changed),
+`Save(key, value)`, `Ready`, and the effects of one brand (`Hearing`, `FindPhone`, `LidClose`, `CaseUnknown`,
+`Fallen`). `common()` gives the brand-neutral state, `app_state()` the JSON that the Android app reads.
+In the OPPO JSON, `switches` is null until the `0x810D` reply of the link arrives. The phone then keeps its saved reply.
+A wait between two frames is a step in the driver's queue.
+
+`Brand::driver()` makes the driver of a brand. Both shells keep one driver for each brand across links and give
+each link to the driver of its brand: the Android bridge (`core-jni`) and the desktop link thread
+(`desktop-tauri/src/session.rs`). Brand settings go to the concrete driver through `as_any_mut()` (the OPPO
+`Settings`). Each brand module has an `app_json.rs` with its JSON commands and state.
+
+`Brand` is also the brand table of the shells:
+
+- `Brand::detect(services, name)`: the brand of buds from the service UUIDs the system lists for them and their name.
+  None: no brand claims them. The shells then try OPPO, which has no name rule.
+- `Brand::services(offered)`: the service UUIDs of one connect, in order.
+- `Brand::id()` and `Brand::from_id()`: the brand's name in JSON and over JNI (`nativeBrand`, `nativeDetect`,
+  `nativeServices`; Android `protocol/Brand.kt`).
+
+A new brand adds a `Brand` value, its rules in `detect` and `services`, its driver and its `app_json.rs`. The
+shells need no new link code. They need pages for the brand's own settings.
 
 ## The feature model
 
@@ -53,7 +73,8 @@ dual connection and earbud settings open the Soundcore screens. Each row shows o
 Why not the OPPO screens: they read OPPO model data (the `models.json` gesture tables, `EqCodec`, the `0x8100`
 bitmap). The Soundcore driver gives its own data (`state_json`): lists of sound mode fields, switches, choices and
 buttons, each with its values and value names. The screens build their rows from these lists, so a new model needs
-a table in the core and no screen code.
+a table in the core and no screen code. The desktop app builds its Soundcore pages (equalizer, gestures, earbud
+settings) from the same `state_json`.
 
 | Feature | Control |
 |---|---|
@@ -75,8 +96,8 @@ Earbud settings.
 
 ### OPPO features that Soundcore does not have
 
-The Soundcore driver does not list them, so their controls stay hidden: golden sound and the hearing profile, the fit
-test, find my earbuds, game sound type, head gestures, the bass engine and dynamic
+The Soundcore driver does not list them, so their controls stay hidden: golden sound and the OPPO hearing profile, the fit
+test, game sound type, head gestures, the bass engine and dynamic
 sound, voice boost, auto-answer, find phone, game EQ, the codec picker, power saving and the alert volume.
 
 ## Strings

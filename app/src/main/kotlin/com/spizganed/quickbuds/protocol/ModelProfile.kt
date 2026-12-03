@@ -28,8 +28,6 @@ class ModelProfile(val json: JSONObject?) {
     val statusQuery: String? get() = json?.optString("statusQuery")?.takeIf { it.isNotBlank() }
     /** The game-mode id a capture proved, or null. */
     val gameId: Int? get() = json?.optInt("gameId")?.takeIf { it > 0 }
-    /** The buds never push game mode: a status read confirms it. */
-    val gameConfirmRead get() = json?.optString("gameConfirm") == "read"
     /** Acks come back with another seq than the write. */
     val seqless get() = flag("seqless")
 
@@ -49,6 +47,8 @@ class ModelProfile(val json: JSONObject?) {
     // --- Rows ---
     val noFind get() = flag("noFind")
     val tapLevel get() = flag("tapLevel")
+    /** HeyMelody lists the lost reminder. Other buds that report switch 16 show it as experimental. */
+    val lostReminder get() = flag("lostReminder")
     /** Write-only rows: the buds do not report them. */
     val volumeEnhancer get() = flag("volumeEnhancer")
     val autoAnswer get() = flag("autoAnswer")
@@ -62,6 +62,8 @@ class ModelProfile(val json: JSONObject?) {
     val tripleDevice get() = flag("tripleDevice")
     /** The dual-connection functions the model offers (`setPriorityDevice`, `connectDisconnectDevice`, ...). */
     val dualDevice: List<String> get() = strings("dualDevice")
+    /** realme Link manages the devices of this model with `0x040B` (its dual-connection page). */
+    val deviceAction get() = flag("deviceAction")
     val hearingScan get() = flag("hearingScan")
     val codecs: List<String> get() = strings("codecs")
     val knownIssues: List<String> get() = strings("knownIssues")

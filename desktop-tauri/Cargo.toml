@@ -1,6 +1,6 @@
 [package]
 name = "quickbuds-tauri"
-version = "6.4.2"
+version = "6.5.1"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "QuickBuds for Windows and Linux, Tauri UI"
@@ -19,6 +19,7 @@ sys-locale = "0.3"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 resvg = { version = "0.48", default-features = false }
+cc = "1"
 
 [profile.release]
 opt-level = "s"
@@ -40,11 +41,15 @@ wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-protocols-plasma = { version = "0.3", features = ["client"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Networking_WinSock",
     "Win32_Devices_Bluetooth",
+    "Win32_System_Com",
     "Win32_System_SystemInformation",
     "Win32_System_Console",
     "Win32_UI_WindowsAndMessaging",

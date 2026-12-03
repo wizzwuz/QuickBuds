@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Zvýší datový tok a vzorkovací frekvenci, až na 192 kHz</string>
     <string name="row_hires_sub_off">Standardní datový tok a vzorkovací frekvence (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon přehrává %1$s. Pro plný efekt vyberte v nastavení Bluetooth telefonu %2$s</string>
+    <string name="row_hires_sub_pc">Počítač přehrává %1$s. Zvuk ve vysoké kvalitě potřebuje LHDC nebo LDAC, které tento počítač s těmito sluchátky nepoužívá.</string>
     <string name="hires_needs_codec">Nejprve v nastavení Bluetooth telefonu vyberte pro tato sluchátka %2$s. Telefon teď přehrává %1$s.</string>
     <string name="codec_dialog_title">Sluchátka se znovu připojí</string>
     <string name="codec_dialog_accept">Přijmout</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pauza při usnutí</string>
     <string name="row_sleep_sub">Zastaví hudbu, když usnete</string>
     <string name="row_lost_title">Upozornění na ztrátu</string>
+    <string name="row_lost_title_experimental">Upozornění na ztrátu (experimentální)</string>
     <string name="row_lost_sub">Připomene, když se sluchátko může ztratit</string>
     <string name="row_find_phone_title">Najít telefon</string>
     <string name="row_find_phone_sub">Gesto na sluchátku rozezvoní tento telefon</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Předchozí skladba</string>
     <string name="gesture_action_next">Další skladba</string>
     <string name="gesture_action_assistant">Hlasový asistent</string>
+    <string name="gesture_action_open_app">Otevřít aplikaci</string>
+    <string name="gesture_open_app_named">Otevřít %1$s</string>
+    <string name="open_app_hint">Gesto otevře tuto aplikaci. Jednou na něj klepněte a v systémovém dialogu vyberte QuickBuds a „Vždy“. Pokud se otevře jiná aplikace, vymažte její výchozí nastavení v systému.</string>
     <string name="gesture_action_game">Herní režim</string>
     <string name="gesture_action_volume">Ovládání hlasitosti</string>
     <string name="gesture_action_switch_track">Přepnout skladbu</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Sluchátko bylo vyjmuto. Nasaďte obě a zkuste to znovu.</string>
     <string name="golden_scan_failed">Sken uší nebyl dokončen. Zkuste to znovu.</string>
     <string name="golden_refused">Sluchátka test nespustila. Zkuste to znovu.</string>
+    <string name="test_busy_other_device">Sluchátka jsou zaneprázdněna jiným připojeným zařízením. Pozastavte na něm zvuk nebo ho odpojte a zkuste to znovu.</string>
     <string name="golden_again">Zkusit znovu</string>
     <string name="golden_boost">Zesílení</string>
     <string name="pnc_title">Personalizované potlačení hluku</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Nepřipojeno</string>
     <string name="dual_connect_q">Připojit %1$s?</string>
     <string name="dual_disconnect_q">Odpojit %1$s?</string>
+    <string name="dual_forget_body">Sluchátka toto zařízení odeberou. Chcete-li ho znovu použít, znovu ho spárujte.</string>
     <string name="dual_preferred">Preferované zařízení</string>
     <string name="dual_preferred_auto">Automaticky</string>
     <string name="dual_preferred_sub">Když je v dosahu, sluchátka se připojí nejdřív k němu.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Modrá</string>
     <string name="sc_color_purple">Fialová</string>
     <string name="sc_color_white">Bílá</string>
-    <string name="settings_engine_title">Nový engine</string>
-    <string name="settings_engine_sub">Nový engine ovládá sluchátka. Pokud něco funguje hůř, vypněte ho; aplikace pak použije starý. Platí od příštího připojení. Sluchátka Soundcore ho používají vždy.</string>
-    <string name="sc_find_sub">Přehrát tón na jednom sluchátku</string>
-    <string name="sc_find_hint">Telefon přehraje pípání na zvoleném sluchátku. Nejdřív sluchátka vyndejte z uší.</string>
+    <string name="sc_find_sub">Přehrát tón na sluchátkách</string>
+    <string name="sc_find_hint">Telefon přehraje pípání na zvoleném sluchátku. Nejdřív sluchátka vyndejte z uší. Pípání každou sekundu zesílí.</string>
+    <string name="sc_find_both">Obě</string>
+    <string name="sc_hearid_prepare">Najděte tiché místo, pozastavte přehrávání a vložte obě sluchátka. Každé ucho uslyší 9 tónů. Pokaždé odpovězte, zda tón slyšíte.</string>
+    <string name="sc_hearid_step">Tón %1$d z %2$d. Slyšíte ho?</string>
+    <string name="sc_hearid_yes">Slyším</string>
+    <string name="sc_hearid_no">Neslyším</string>
+    <string name="sc_hearid_vary">Dva výsledky pro 1 kHz se příliš liší. Zkuste to znovu na tišším místě.</string>
+    <string name="lowbat_title">Upozornění na slabou baterii</string>
+    <string name="lowbat_main_sub">Jednou upozornit, když sluchátkům dochází baterie</string>
+    <string name="lowbat_buds">Úroveň sluchátek</string>
+    <string name="lowbat_buds_sub">Upozornit, když nižší sluchátko dosáhne této úrovně</string>
+    <string name="lowbat_notif">Oznámení</string>
+    <string name="lowbat_notif_sub">Zobrazit zprávu při nízké úrovni</string>
+    <string name="lowbat_sound">Zvuk</string>
+    <string name="lowbat_sound_sub">Přehrát zvuk přes sluchátka</string>
+    <string name="lowbat_tone">Zvuk upozornění</string>
+    <string name="lowbat_default_tone">Výchozí tón</string>
+    <string name="lowbat_play">Přehrát</string>
+    <string name="lowbat_choose">Vybrat zvukový soubor</string>
+    <string name="lowbat_reset">Použít výchozí tón</string>
+    <string name="lowbat_msg_buds">Slabá baterie sluchátek: %1$d %%</string>
+    <string name="fall_msg">Sluchátko možná vypadlo. Zkontrolujte sluchátka.</string>
 </resources>

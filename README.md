@@ -2,15 +2,18 @@
 
 # QuickBuds
 
-**An alternative to HeyMelody and realme Link for your OnePlus, OPPO and realme earbuds. Also controls Soundcore earbuds on Android.**
+**Control your earbuds without the vendor app.**
 
-Android · Windows · Linux
+OnePlus · OPPO · realme · DIZO · Soundcore
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208%2B%20%7C%20Windows%20%7C%20Linux-3DDC84.svg)](#install)
-[![Release](https://img.shields.io/badge/Release-latest-blue.svg)](https://github.com/spizganed/QuickBuds/releases/latest)
-[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spizganed)
+Android · Windows · Linux · macOS (beta)
+
+[![Stable](https://img.shields.io/github/v/release/spizganed/QuickBuds?label=stable&color=3DDC84)](https://github.com/spizganed/QuickBuds/releases/latest)
+[![Beta](https://img.shields.io/github/v/release/spizganed/QuickBuds?include_prereleases&label=beta&color=7c8cff)](https://github.com/spizganed/QuickBuds/releases)
+[![Downloads](https://img.shields.io/github/downloads/spizganed/QuickBuds/total?color=blue)](https://github.com/spizganed/QuickBuds/releases)
+[![Website](https://img.shields.io/badge/Website-QuickBuds-7c8cff)](https://spizganed.github.io/QuickBuds/)
 [![Discord](https://img.shields.io/badge/Discord-Chat-5865F2?logo=discord&logoColor=white)](https://discord.gg/pvsnEf9TrZ)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/spizganed)
 
 <img src="docs/images/hero.png" width="800" alt="QuickBuds on a phone and on a PC">
 
@@ -18,8 +21,8 @@ Android · Windows · Linux
 
 </div>
 
-QuickBuds is an open-source app for OnePlus, OPPO and realme earbuds. It replaces HeyMelody and realme Link.
-On Android, it also controls 40 Soundcore earbuds and headphones.
+QuickBuds is an open-source app for OnePlus, OPPO, realme and DIZO earbuds and for 40 Soundcore earbuds and
+headphones. It replaces HeyMelody, realme Link and the Soundcore app, on the phone and on the PC.
 It shows only the controls your model has. The phone has home screen widgets and Quick Settings tiles.
 The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](https://ko-fi.com/spizganed).
 
@@ -28,7 +31,7 @@ The PC has a tray icon. It is a hobby project. You can support it on [Ko-fi](htt
 Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects to paired earbuds. It does not pair them.
 
 - **Android 8 or later:** install `QuickBuds<version>.apk` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest). Allow the Bluetooth permission when the app asks.
-- **Windows 10 or 11:** unzip `QuickBuds<version>-windows-x64.zip` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest) and run `quickbuds.exe`. It needs no installer.
+- **Windows 10 or 11:** run `winget install spizganed.QuickBuds`, or run `QuickBuds<version>-windows-x64-setup.exe` from the [latest release](https://github.com/spizganed/QuickBuds/releases/latest). The installer needs no administrator rights and adds QuickBuds to the Start menu. For a portable copy, unzip `QuickBuds<version>-windows-x64.zip` and run `quickbuds.exe`.
 - **Linux (x64, any distribution):** run this command. It needs `curl` and no administrator rights. Without BlueZ (the Bluetooth service), it asks to install it.
 
   ```sh
@@ -37,13 +40,15 @@ Pair your earbuds in the system's Bluetooth settings first. QuickBuds connects t
 
   The Arch package, BlueZ per distribution, other ways and how to remove it: [INSTALL-LINUX.md](./docs/INSTALL-LINUX.md).
 
+- **macOS 12 or later (beta):** download `QuickBuds<version>-macos.dmg` from the [releases](https://github.com/spizganed/QuickBuds/releases) (a beta for now) and drag QuickBuds into Applications. The app is not notarized: the first start needs right-click › Open.
+
 The apps update themselves from the GitHub releases. The GitHub releases are the only official downloads.
 An APK from another site is genuine only with this signing certificate (SHA-256, see `apksigner verify --print-certs`):
 `9ae0ea888079cbd86af5a24391cd351af4a81fc04ebe9bd8429074c736249f61`
 
 ## Supported earbuds
 
-QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 50 of them.
+QuickBuds knows all 140 models of the HeyMelody and realme Link lists. Owners confirmed 52 of them.
 It works on any Android phone, not only on OnePlus, OPPO and realme phones.
 The full list: [MODELS.md](./docs/MODELS.md).
 QuickBuds also controls 40 Soundcore earbuds and headphones on Android ([SOUNDCORE-PROTOCOL.md](./docs/SOUNDCORE-PROTOCOL.md)).
@@ -53,7 +58,7 @@ The next brands and their open source projects: [BRANDS-PLANS.md](./docs/BRANDS-
 
 Battery and wear, noise control, equalizer, high-quality audio, 3D audio, low latency, gestures, dual connection,
 find my earbuds, hearing test and fit test. Widgets, tiles and a battery notification on the phone. A tray panel on the PC.
-Four styles, many themes, 27 languages. All of it: [FEATURES.md](./docs/FEATURES.md).
+Four styles (Material, QuickBuds, Pixel art, Glass; Material on the phone and Glass on the PC by default), many themes, 27 languages. All of it: [FEATURES.md](./docs/FEATURES.md).
 
 ## Help and reports
 
@@ -94,8 +99,7 @@ QuickBuds is under the GNU General Public License v3.0 or later. Everyone can us
 QuickBuds under this licence. It has no warranty. See [LICENSE](./LICENSE).
 
 Code copied from another open source project keeps its copyright note and its licence. The credits list
-each of these projects. Contributors keep the copyright of their work and license it under the GPL in the
-[Contributor License Agreement](./docs/CLA.md).
+each of these projects. Contributors keep the copyright of their work and license it under the same GPL.
 
 QuickBuds is an independent project. It is not affiliated with OnePlus, OPPO, realme, HeyTap or their
 affiliates. Those companies do not endorse or sponsor it. OnePlus, OPPO, realme, HeyMelody and the earbud

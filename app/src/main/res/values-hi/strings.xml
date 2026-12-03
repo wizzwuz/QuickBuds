@@ -39,6 +39,7 @@
     <string name="row_hires_sub">बिटरेट और सैंपलिंग रेट बढ़ाता है, 192 kHz तक</string>
     <string name="row_hires_sub_off">स्टैंडर्ड बिटरेट और सैंपलिंग रेट (48 kHz)</string>
     <string name="row_hires_sub_codec">फ़ोन %1$s चला रहा है। पूरा असर पाने के लिए फ़ोन की ब्लूटूथ सेटिंग्स में %2$s चुनें</string>
+    <string name="row_hires_sub_pc">कंप्यूटर %1$s चलाता है। हाई-क्वालिटी ऑडियो के लिए LHDC या LDAC चाहिए, जिसे यह कंप्यूटर इन ईयरबड्स के साथ इस्तेमाल नहीं करता।</string>
     <string name="hires_needs_codec">पहले फ़ोन की ब्लूटूथ सेटिंग्स में इन ईयरबड्स के लिए %2$s चुनें। फ़ोन अब %1$s चला रहा है।</string>
     <string name="codec_dialog_title">ईयरबड्स फिर से कनेक्ट होंगे</string>
     <string name="codec_dialog_accept">ठीक है</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">सोने पर रोकें</string>
     <string name="row_sleep_sub">सो जाने पर संगीत रोकता है</string>
     <string name="row_lost_title">खोने की याद दिलाना</string>
+    <string name="row_lost_title_experimental">खोने की याद दिलाना (प्रायोगिक)</string>
     <string name="row_lost_sub">इयरबड खो सकता हो तो याद दिलाता है</string>
     <string name="row_find_phone_title">फ़ोन खोजें</string>
     <string name="row_find_phone_sub">इयरबड जेस्चर से यह फ़ोन बजता है</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">पिछला ट्रैक</string>
     <string name="gesture_action_next">अगला ट्रैक</string>
     <string name="gesture_action_assistant">वॉइस असिस्टेंट</string>
+    <string name="gesture_action_open_app">ऐप खोलें</string>
+    <string name="gesture_open_app_named">%1$s खोलें</string>
+    <string name="open_app_hint">यह जेस्चर इस ऐप को खोलता है। उसे एक बार टैप करें और सिस्टम डायलॉग में QuickBuds चुनकर “हमेशा” दबाएँ। अगर कोई और ऐप खुले, तो सिस्टम सेटिंग में उसके डिफ़ॉल्ट साफ़ करें।</string>
     <string name="gesture_action_game">गेम मोड</string>
     <string name="gesture_action_volume">वॉल्यूम कंट्रोल</string>
     <string name="gesture_action_switch_track">ट्रैक बदलें</string>
@@ -455,6 +460,7 @@
     <string name="golden_stopped_wear">एक ईयरबड निकल गया। दोनों लगाएं और फिर से कोशिश करें।</string>
     <string name="golden_scan_failed">कान का स्कैन पूरा नहीं हुआ। फिर से कोशिश करें।</string>
     <string name="golden_refused">ईयरबड ने टेस्ट शुरू नहीं किया। फिर से कोशिश करें।</string>
+    <string name="test_busy_other_device">आपके ईयरबड किसी दूसरे कनेक्टेड डिवाइस में व्यस्त हैं। उसका ऑडियो रोकें या उसे डिस्कनेक्ट करें, फिर दोबारा कोशिश करें।</string>
     <string name="golden_again">फिर से कोशिश करें</string>
     <string name="golden_boost">बूस्ट</string>
     <string name="pnc_title">पर्सनलाइज़्ड नॉइज़ कैंसलेशन</string>
@@ -483,6 +489,7 @@
     <string name="dual_not_connected">कनेक्ट नहीं है</string>
     <string name="dual_connect_q">%1$s कनेक्ट करें?</string>
     <string name="dual_disconnect_q">%1$s डिस्कनेक्ट करें?</string>
+    <string name="dual_forget_body">ईयरबड्स इस डिवाइस को हटा देंगे। फिर से इस्तेमाल करने के लिए इसे फिर से पेयर करें।</string>
     <string name="dual_preferred">पसंदीदा डिवाइस</string>
     <string name="dual_preferred_auto">अपने आप</string>
     <string name="dual_preferred_sub">रेंज में होने पर ईयरबड पहले इससे कनेक्ट होते हैं।</string>
@@ -866,8 +873,27 @@
     <string name="sc_color_blue">नीला</string>
     <string name="sc_color_purple">बैंगनी</string>
     <string name="sc_color_white">सफ़ेद</string>
-    <string name="settings_engine_title">नया इंजन</string>
-    <string name="settings_engine_sub">नया इंजन ईयरबड चलाता है। कुछ खराब चले तो इसे बंद करें; ऐप तब पुराना इस्तेमाल करता है। अगले कनेक्शन पर लागू। Soundcore ईयरबड हमेशा इसे इस्तेमाल करते हैं।</string>
-    <string name="sc_find_sub">एक ईयरबड पर आवाज़ बजाएँ</string>
-    <string name="sc_find_hint">फ़ोन आपके चुने ईयरबड पर बीप बजाता है। पहले ईयरबड्स निकाल लें।</string>
+    <string name="sc_find_sub">ईयरबड्स पर आवाज़ बजाएँ</string>
+    <string name="sc_find_hint">फ़ोन आपके चुने ईयरबड पर बीप बजाता है। पहले ईयरबड्स निकाल लें। बीप हर सेकंड तेज़ होती है।</string>
+    <string name="sc_find_both">दोनों</string>
+    <string name="sc_hearid_prepare">किसी शांत जगह पर जाएँ, सारा ऑडियो रोकें और दोनों ईयरबड्स पहनें। हर कान में 9 टोन बजेंगी। हर बार बताएँ कि आप सुन रहे हैं या नहीं।</string>
+    <string name="sc_hearid_step">टोन %1$d / %2$d। क्या आप सुन रहे हैं?</string>
+    <string name="sc_hearid_yes">सुन रहा हूँ</string>
+    <string name="sc_hearid_no">नहीं सुन रहा</string>
+    <string name="sc_hearid_vary">1 kHz के दोनों नतीजे बहुत अलग हैं। किसी शांत जगह पर फिर से कोशिश करें।</string>
+    <string name="lowbat_title">कम बैटरी की चेतावनी</string>
+    <string name="lowbat_main_sub">ईयरबड्स की बैटरी कम होने पर एक बार चेतावनी दें</string>
+    <string name="lowbat_buds">ईयरबड्स का स्तर</string>
+    <string name="lowbat_buds_sub">कम चार्ज वाला ईयरबड इस स्तर पर पहुंचने पर चेतावनी दें</string>
+    <string name="lowbat_notif">सूचना</string>
+    <string name="lowbat_notif_sub">स्तर कम होने पर संदेश दिखाएं</string>
+    <string name="lowbat_sound">ध्वनि</string>
+    <string name="lowbat_sound_sub">ईयरबड्स में ध्वनि बजाएं</string>
+    <string name="lowbat_tone">चेतावनी की ध्वनि</string>
+    <string name="lowbat_default_tone">डिफ़ॉल्ट टोन</string>
+    <string name="lowbat_play">चलाएं</string>
+    <string name="lowbat_choose">ऑडियो फ़ाइल चुनें</string>
+    <string name="lowbat_reset">डिफ़ॉल्ट टोन उपयोग करें</string>
+    <string name="lowbat_msg_buds">ईयरबड्स की बैटरी कम: %1$d %%</string>
+    <string name="fall_msg">एक ईयरबड गिर गया हो सकता है। अभी अपने ईयरबड जाँचें।</string>
 </resources>

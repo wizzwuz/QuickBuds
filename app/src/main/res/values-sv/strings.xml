@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Höjer bitrate och samplingsfrekvens, upp till 192 kHz</string>
     <string name="row_hires_sub_off">Standardbitrate och samplingsfrekvens (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefonen spelar %1$s. Välj %2$s i telefonens Bluetooth-inställningar för full effekt</string>
+    <string name="row_hires_sub_pc">Datorn spelar %1$s. Ljud med hög kvalitet kräver LHDC eller LDAC, och det använder datorn inte med de här hörlurarna.</string>
     <string name="hires_needs_codec">Välj först %2$s för de här öronsnäckorna i telefonens Bluetooth-inställningar. Telefonen spelar %1$s nu.</string>
     <string name="codec_dialog_title">Hörlurarna ansluter igen</string>
     <string name="codec_dialog_accept">Godkänn</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pausa vid sömn</string>
     <string name="row_sleep_sub">Stoppar musiken om du somnar</string>
     <string name="row_lost_title">Förlustpåminnelse</string>
+    <string name="row_lost_title_experimental">Förlustpåminnelse (experimentell)</string>
     <string name="row_lost_sub">Påminner dig när en hörsnäcka kan gå förlorad</string>
     <string name="row_find_phone_title">Hitta telefonen</string>
     <string name="row_find_phone_sub">En gest på hörsnäckan får telefonen att ringa</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Föregående spår</string>
     <string name="gesture_action_next">Nästa spår</string>
     <string name="gesture_action_assistant">Röstassistent</string>
+    <string name="gesture_action_open_app">Öppna app</string>
+    <string name="gesture_open_app_named">Öppna %1$s</string>
+    <string name="open_app_hint">Gesten öppnar den här appen. Tryck på den en gång och välj QuickBuds med ”Alltid” i systemdialogen. Om en annan app öppnas, rensa dess standardval i systeminställningarna.</string>
     <string name="gesture_action_game">Spelläge</string>
     <string name="gesture_action_volume">Volymkontroll</string>
     <string name="gesture_action_switch_track">Byt spår</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">En hörlur togs ut. Sätt i båda och försök igen.</string>
     <string name="golden_scan_failed">Öronskanningen blev inte klar. Försök igen.</string>
     <string name="golden_refused">Hörlurarna startade inte testet. Försök igen.</string>
+    <string name="test_busy_other_device">Hörlurarna är upptagna av en annan ansluten enhet. Pausa ljudet där eller koppla från den och försök igen.</string>
     <string name="golden_again">Försök igen</string>
     <string name="golden_boost">Förstärkning</string>
     <string name="pnc_title">Personlig brusreducering</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Inte ansluten</string>
     <string name="dual_connect_q">Ansluta %1$s?</string>
     <string name="dual_disconnect_q">Koppla från %1$s?</string>
+    <string name="dual_forget_body">Hörlurarna tar bort den här enheten. Parkoppla den igen för att använda den igen.</string>
     <string name="dual_preferred">Föredragen enhet</string>
     <string name="dual_preferred_auto">Automatiskt</string>
     <string name="dual_preferred_sub">När den är inom räckhåll ansluter hörlurarna till den först.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Blå</string>
     <string name="sc_color_purple">Lila</string>
     <string name="sc_color_white">Vit</string>
-    <string name="settings_engine_title">Ny motor</string>
-    <string name="settings_engine_sub">Den nya motorn styr öronsnäckorna. Stäng av den om något fungerar sämre; appen använder då den gamla. Gäller från nästa anslutning. Soundcore-öronsnäckor använder den alltid.</string>
-    <string name="sc_find_sub">Spela en ton i en hörlur</string>
-    <string name="sc_find_hint">Telefonen spelar ett pip i den hörlur du väljer. Ta ut hörlurarna först.</string>
+    <string name="sc_find_sub">Spela en ton i hörlurarna</string>
+    <string name="sc_find_hint">Telefonen spelar ett pip i den hörlur du väljer. Ta ut hörlurarna först. Pipet blir starkare varje sekund.</string>
+    <string name="sc_find_both">Båda</string>
+    <string name="sc_hearid_prepare">Hitta en tyst plats, pausa allt ljud och sätt i båda hörlurarna. Varje öra hör 9 toner. Svara varje gång om du hör tonen.</string>
+    <string name="sc_hearid_step">Ton %1$d av %2$d. Hör du den?</string>
+    <string name="sc_hearid_yes">Jag hör den</string>
+    <string name="sc_hearid_no">Jag hör den inte</string>
+    <string name="sc_hearid_vary">De två resultaten vid 1 kHz skiljer sig för mycket. Försök igen på en tystare plats.</string>
+    <string name="lowbat_title">Varning för lågt batteri</string>
+    <string name="lowbat_main_sub">Varna en gång när hörlurarna är låga</string>
+    <string name="lowbat_buds">Nivå för hörlurarna</string>
+    <string name="lowbat_buds_sub">Varna när den svagare hörluren når den här nivån</string>
+    <string name="lowbat_notif">Avisering</string>
+    <string name="lowbat_notif_sub">Visa ett meddelande när en nivå är låg</string>
+    <string name="lowbat_sound">Ljud</string>
+    <string name="lowbat_sound_sub">Spela upp ett ljud i hörlurarna</string>
+    <string name="lowbat_tone">Varningsljud</string>
+    <string name="lowbat_default_tone">Standardton</string>
+    <string name="lowbat_play">Spela upp</string>
+    <string name="lowbat_choose">Välj ljudfil</string>
+    <string name="lowbat_reset">Använd standardton</string>
+    <string name="lowbat_msg_buds">Lågt batteri i hörlurarna: %1$d %%</string>
+    <string name="fall_msg">En hörlur kan ha ramlat ur. Kontrollera dina hörlurar nu.</string>
 </resources>

@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Augmente le débit binaire et la fréquence d\'échantillonnage, jusqu\'à 192 kHz</string>
     <string name="row_hires_sub_off">Débit binaire et fréquence d\'échantillonnage standard (48 kHz)</string>
     <string name="row_hires_sub_codec">Le téléphone lit %1$s. Pour l\'effet complet, choisissez %2$s dans les paramètres Bluetooth du téléphone</string>
+    <string name="row_hires_sub_pc">L’ordinateur joue en %1$s. L’audio haute qualité demande LHDC ou LDAC, que cet ordinateur n’utilise pas avec ces écouteurs.</string>
     <string name="hires_needs_codec">Choisissez d\'abord %2$s pour ces écouteurs dans les paramètres Bluetooth du téléphone. Le téléphone lit %1$s maintenant.</string>
     <string name="codec_dialog_title">Les écouteurs vont se reconnecter</string>
     <string name="codec_dialog_accept">Accepter</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pause en cas de sommeil</string>
     <string name="row_sleep_sub">Arrête la musique si vous vous endormez</string>
     <string name="row_lost_title">Rappel de perte</string>
+    <string name="row_lost_title_experimental">Rappel de perte (expérimental)</string>
     <string name="row_lost_sub">Te prévient quand un écouteur risque d\'être perdu</string>
     <string name="row_find_phone_title">Trouver le téléphone</string>
     <string name="row_find_phone_sub">Un geste sur l\'écouteur fait sonner ce téléphone</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Piste précédente</string>
     <string name="gesture_action_next">Piste suivante</string>
     <string name="gesture_action_assistant">Assistant vocal</string>
+    <string name="gesture_action_open_app">Ouvrir une app</string>
+    <string name="gesture_open_app_named">Ouvrir %1$s</string>
+    <string name="open_app_hint">Le geste ouvre cette app. Appuyez dessus une fois et choisissez QuickBuds avec « Toujours » dans la boîte de dialogue du système. Si une autre appli s’ouvre, effacez ses paramètres par défaut dans les réglages du système.</string>
     <string name="gesture_action_game">Mode jeu</string>
     <string name="gesture_action_volume">Réglage du volume</string>
     <string name="gesture_action_switch_track">Changer de piste</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Un écouteur a été retiré. Placez les deux et réessayez.</string>
     <string name="golden_scan_failed">L\'analyse des oreilles n\'a pas abouti. Réessayez.</string>
     <string name="golden_refused">Les écouteurs n\'ont pas lancé le test. Réessayez.</string>
+    <string name="test_busy_other_device">Vos écouteurs sont occupés par un autre appareil connecté. Mettez son audio en pause ou déconnectez-le, puis réessayez.</string>
     <string name="golden_again">Réessayer</string>
     <string name="golden_boost">Amplification</string>
     <string name="pnc_title">Réduction de bruit personnalisée</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Non connecté</string>
     <string name="dual_connect_q">Connecter %1$s ?</string>
     <string name="dual_disconnect_q">Déconnecter %1$s ?</string>
+    <string name="dual_forget_body">Les écouteurs suppriment cet appareil. Pour l’utiliser à nouveau, associez-le à nouveau.</string>
     <string name="dual_preferred">Appareil préféré</string>
     <string name="dual_preferred_auto">Automatique</string>
     <string name="dual_preferred_sub">Quand il est à portée, les écouteurs s\'y connectent en premier.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Bleu</string>
     <string name="sc_color_purple">Violet</string>
     <string name="sc_color_white">Blanc</string>
-    <string name="settings_engine_title">Nouveau moteur</string>
-    <string name="settings_engine_sub">Le nouveau moteur pilote les écouteurs. Désactivez-le si quelque chose marche moins bien ; l\'app utilise alors l\'ancien. S\'applique à la prochaine connexion. Les écouteurs Soundcore l\'utilisent toujours.</string>
-    <string name="sc_find_sub">Émettre un son sur un écouteur</string>
-    <string name="sc_find_hint">Le téléphone émet un bip sur l’écouteur choisi. Retirez d’abord les écouteurs.</string>
+    <string name="sc_find_sub">Émettre un son sur les écouteurs</string>
+    <string name="sc_find_hint">Le téléphone émet un bip sur l’écouteur choisi. Retirez d’abord les écouteurs. Le bip devient plus fort chaque seconde.</string>
+    <string name="sc_find_both">Les deux</string>
+    <string name="sc_hearid_prepare">Trouvez un endroit calme, mettez l’audio en pause et portez les deux écouteurs. Chaque oreille entend 9 sons. Répondez à chaque fois si vous l’entendez.</string>
+    <string name="sc_hearid_step">Son %1$d sur %2$d. L’entendez-vous ?</string>
+    <string name="sc_hearid_yes">Je l’entends</string>
+    <string name="sc_hearid_no">Je ne l’entends pas</string>
+    <string name="sc_hearid_vary">Les deux résultats à 1 kHz sont trop différents. Réessayez dans un endroit plus calme.</string>
+    <string name="lowbat_title">Alerte de batterie faible</string>
+    <string name="lowbat_main_sub">Prévenir une fois quand les écouteurs sont faibles</string>
+    <string name="lowbat_buds">Niveau des écouteurs</string>
+    <string name="lowbat_buds_sub">Prévenir quand l\'écouteur le plus faible atteint ce niveau</string>
+    <string name="lowbat_notif">Notification</string>
+    <string name="lowbat_notif_sub">Afficher un message quand un niveau est bas</string>
+    <string name="lowbat_sound">Son</string>
+    <string name="lowbat_sound_sub">Jouer un son dans les écouteurs</string>
+    <string name="lowbat_tone">Son d\'alerte</string>
+    <string name="lowbat_default_tone">Tonalité par défaut</string>
+    <string name="lowbat_play">Lire</string>
+    <string name="lowbat_choose">Choisir un fichier audio</string>
+    <string name="lowbat_reset">Utiliser la tonalité par défaut</string>
+    <string name="lowbat_msg_buds">Batterie des écouteurs faible : %1$d %%</string>
+    <string name="fall_msg">Un écouteur est peut-être tombé. Vérifie tes écouteurs maintenant.</string>
 </resources>

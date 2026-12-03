@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Meningkatkan kadar bit dan kadar pensampelan, sehingga 192 kHz</string>
     <string name="row_hires_sub_off">Kadar bit dan kadar pensampelan standard (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon memainkan %1$s. Untuk kesan penuh, pilih %2$s dalam tetapan Bluetooth telefon</string>
+    <string name="row_hires_sub_pc">Komputer memainkan %1$s. Audio berkualiti tinggi memerlukan LHDC atau LDAC, yang tidak digunakan komputer ini dengan fon telinga ini.</string>
     <string name="hires_needs_codec">Pilih dahulu %2$s untuk earbud ini dalam tetapan Bluetooth telefon. Telefon kini memainkan %1$s.</string>
     <string name="codec_dialog_title">Fon telinga akan bersambung semula</string>
     <string name="codec_dialog_accept">Terima</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Jeda semasa tidur</string>
     <string name="row_sleep_sub">Menghentikan muzik jika anda tertidur</string>
     <string name="row_lost_title">Peringatan kehilangan</string>
+    <string name="row_lost_title_experimental">Peringatan kehilangan (eksperimen)</string>
     <string name="row_lost_sub">Mengingatkan apabila earbud mungkin hilang</string>
     <string name="row_find_phone_title">Cari telefon</string>
     <string name="row_find_phone_sub">Gerak isyarat earbud membunyikan telefon ini</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Lagu sebelumnya</string>
     <string name="gesture_action_next">Lagu seterusnya</string>
     <string name="gesture_action_assistant">Pembantu suara</string>
+    <string name="gesture_action_open_app">Buka apl</string>
+    <string name="gesture_open_app_named">Buka %1$s</string>
+    <string name="open_app_hint">Gerak isyarat membuka apl ini. Ketik sekali dan pilih QuickBuds dengan “Sentiasa” dalam dialog sistem. Jika apl lain dibuka, kosongkan lalainya dalam tetapan sistem.</string>
     <string name="gesture_action_game">Mod permainan</string>
     <string name="gesture_action_volume">Kawalan kelantangan</string>
     <string name="gesture_action_switch_track">Tukar lagu</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Satu fon telinga tertanggal. Pakai kedua-duanya dan cuba lagi.</string>
     <string name="golden_scan_failed">Imbasan telinga tidak selesai. Cuba lagi.</string>
     <string name="golden_refused">Fon telinga tidak memulakan ujian. Cuba lagi.</string>
+    <string name="test_busy_other_device">Fon telinga anda sibuk dengan peranti lain yang disambungkan. Jeda audionya atau putuskan sambungannya, kemudian cuba lagi.</string>
     <string name="golden_again">Cuba lagi</string>
     <string name="golden_boost">Peningkatan</string>
     <string name="pnc_title">Pembatalan bunyi bising diperibadikan</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Tidak disambungkan</string>
     <string name="dual_connect_q">Sambung %1$s?</string>
     <string name="dual_disconnect_q">Putuskan %1$s?</string>
+    <string name="dual_forget_body">Fon telinga akan membuang peranti ini. Untuk menggunakannya lagi, gandingkan semula.</string>
     <string name="dual_preferred">Peranti pilihan</string>
     <string name="dual_preferred_auto">Automatik</string>
     <string name="dual_preferred_sub">Apabila dalam julat, fon telinga menyambung kepadanya dahulu.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Biru</string>
     <string name="sc_color_purple">Ungu</string>
     <string name="sc_color_white">Putih</string>
-    <string name="settings_engine_title">Enjin baharu</string>
-    <string name="settings_engine_sub">Enjin baharu mengawal fon telinga. Matikan jika ada yang kurang baik; aplikasi akan guna yang lama. Berkuat kuasa pada sambungan seterusnya. Fon telinga Soundcore sentiasa menggunakannya.</string>
-    <string name="sc_find_sub">Mainkan nada pada satu fon telinga</string>
-    <string name="sc_find_hint">Telefon memainkan bunyi bip pada fon telinga yang anda pilih. Tanggalkan fon telinga dahulu.</string>
+    <string name="sc_find_sub">Mainkan nada pada fon telinga</string>
+    <string name="sc_find_hint">Telefon memainkan bunyi bip pada fon telinga yang anda pilih. Tanggalkan fon telinga dahulu. Bunyi bip makin kuat setiap saat.</string>
+    <string name="sc_find_both">Kedua-dua</string>
+    <string name="sc_hearid_prepare">Cari tempat yang senyap, jeda semua audio dan pakai kedua-dua fon telinga. Setiap telinga mendengar 9 nada. Jawab setiap kali sama ada anda mendengarnya.</string>
+    <string name="sc_hearid_step">Nada %1$d daripada %2$d. Adakah anda mendengarnya?</string>
+    <string name="sc_hearid_yes">Saya dengar</string>
+    <string name="sc_hearid_no">Saya tidak dengar</string>
+    <string name="sc_hearid_vary">Dua keputusan 1 kHz terlalu berbeza. Cuba lagi di tempat yang lebih senyap.</string>
+    <string name="lowbat_title">Amaran bateri rendah</string>
+    <string name="lowbat_main_sub">Beri amaran sekali apabila fon telinga hampir habis</string>
+    <string name="lowbat_buds">Tahap fon telinga</string>
+    <string name="lowbat_buds_sub">Beri amaran apabila fon telinga yang lebih rendah mencapai tahap ini</string>
+    <string name="lowbat_notif">Pemberitahuan</string>
+    <string name="lowbat_notif_sub">Tunjukkan mesej apabila tahap rendah</string>
+    <string name="lowbat_sound">Bunyi</string>
+    <string name="lowbat_sound_sub">Mainkan bunyi melalui fon telinga</string>
+    <string name="lowbat_tone">Bunyi amaran</string>
+    <string name="lowbat_default_tone">Nada lalai</string>
+    <string name="lowbat_play">Main</string>
+    <string name="lowbat_choose">Pilih fail audio</string>
+    <string name="lowbat_reset">Guna nada lalai</string>
+    <string name="lowbat_msg_buds">Bateri fon telinga rendah: %1$d %%</string>
+    <string name="fall_msg">Satu earbud mungkin telah terjatuh. Periksa earbud anda sekarang.</string>
 </resources>

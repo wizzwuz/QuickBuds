@@ -6,13 +6,13 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 
 ## Planned
 
-- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 46 are. Fix what the
+- **Confirm more models.** The goal is about 100 models, or 80% of the list, confirmed. Today 52 are. Fix what the
   model tests and the issues report. A missing feature needs a snoop log and a screen recording
   ([PACKET-CAPTURE.md](./PACKET-CAPTURE.md#send-a-snoop-log-for-a-missing-feature)).
 - **Protocol: merge each verified finding into the one layer.** The layer is `protocol/`. Build a facts ledger. It lists
   every command, push and feature against every model, with the gaps marked. Then add each verified fact to the layer and
   to `docs/OPPO-PROTOCOL.md`.
-- **Desktop (Tauri):** test the app on Windows.
+- **Desktop (Tauri):** macOS is in beta. It needs a test by an owner.
 - **Captures wanted:**
   - Buds push `0x050E` and answer `0x012C` (realme Air6, Air7 Pro and Air8): the layouts are unknown, so QuickBuds does
     not use them.
@@ -22,21 +22,18 @@ The parked and unverified work. Finished work leaves this file. Protocol finding
 - **Features that read the buds and act on the phone.** Rule: no server and no vendor system app. Hide each one
   behind a model flag until an owner confirms it.
   - Head gestures: a nod answers a call and a shake declines it.
-  - Fall detection and lost remind: a notification with "Find my earbuds".
   - Neck health: needs a capture first.
   - Sleep detection, tap level, Spotify Tap and the camera tap.
   - Swift pair: a popup when the case lid opens.
-  - A gesture that starts an app.
 - **More battery sources.** The BLE advertisement gives the case level when the link gives none or `0`. Left: the
   call-audio event, and the advertisement as the full battery source when another app holds the link. Captures
   wanted: the advertisement bytes of real buds.
-- **Refactor before new brands.** Put each brand behind one driver interface (connect, battery, noise control, find,
-  gestures). The OPPO protocol becomes the first driver.
 
 ## Parked
 
 - **Other brands:** the order and the sources are in [BRANDS-PLANS.md](./BRANDS-PLANS.md). Soundcore (issue #32) is first: all
-  40 OpenSCQ30 earbuds and headphones work on Android. Next: Soundcore in the desktop app, and a HearID hearing test.
+  40 OpenSCQ30 earbuds and headphones work on Android, Windows and Linux. Next: the fit test and HearID off (both
+  need a capture of the Soundcore app).
 - **Generic fallback (issue #22):** battery and connection state from Fast Pair and the standard battery service, for
   earbuds that QuickBuds does not know. Experimental, after the other brands.
   The Fast Pair Message Stream reader exists: it gives the battery when another app holds the earbuds (issue #18).
@@ -53,6 +50,8 @@ These work in code but no owner has confirmed them. They count as working until 
 
 ## Decided against — do not suggest again
 
+- **A paid Apple Developer account.** No notarization and no channel that needs it. macOS ships as an ad-hoc signed DMG
+  from the releases; the first start needs right-click › Open.
 - **Any feature that needs a server.** Exception: the problem report's free Cloudflare Worker
   (`report-worker/`).
 - **Firmware updates:** a failed flash can brick the buds. The firmware row points to HeyMelody.

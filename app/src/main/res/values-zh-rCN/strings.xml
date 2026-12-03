@@ -39,6 +39,7 @@
     <string name="row_hires_sub">提高比特率和采样率，最高 192 kHz</string>
     <string name="row_hires_sub_off">标准比特率和采样率（48 kHz）</string>
     <string name="row_hires_sub_codec">手机正在播放 %1$s。要获得完整效果，请在手机的蓝牙设置中选择 %2$s</string>
+    <string name="row_hires_sub_pc">电脑正在使用 %1$s 播放。高品质音频需要 LHDC 或 LDAC，而这台电脑在这副耳机上不使用它们。</string>
     <string name="hires_needs_codec">请先在手机的蓝牙设置中为这副耳机选择 %2$s。手机现在播放 %1$s。</string>
     <string name="codec_dialog_title">耳机将重新连接</string>
     <string name="codec_dialog_accept">确定</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">睡眠时暂停</string>
     <string name="row_sleep_sub">入睡时停止播放音乐</string>
     <string name="row_lost_title">丢失提醒</string>
+    <string name="row_lost_title_experimental">丢失提醒（实验性）</string>
     <string name="row_lost_sub">耳机可能丢失时提醒你</string>
     <string name="row_find_phone_title">查找手机</string>
     <string name="row_find_phone_sub">耳机手势让这部手机响铃</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">上一曲</string>
     <string name="gesture_action_next">下一曲</string>
     <string name="gesture_action_assistant">语音助手</string>
+    <string name="gesture_action_open_app">打开应用</string>
+    <string name="gesture_open_app_named">打开 %1$s</string>
+    <string name="open_app_hint">该手势会打开此应用。点按一次，并在系统对话框中选择 QuickBuds 和“始终”。如果打开了其他应用，请在系统设置中清除它的默认设置。</string>
     <string name="gesture_action_game">游戏模式</string>
     <string name="gesture_action_volume">音量调节</string>
     <string name="gesture_action_switch_track">切换曲目</string>
@@ -455,6 +460,7 @@
     <string name="golden_stopped_wear">有耳机被取下。请戴好两只耳机后重试。</string>
     <string name="golden_scan_failed">耳道扫描未完成。请重试。</string>
     <string name="golden_refused">耳机未启动测试。请重试。</string>
+    <string name="test_busy_other_device">耳机正被另一台已连接的设备占用。请暂停该设备的音频或断开连接，然后重试。</string>
     <string name="golden_again">重试</string>
     <string name="golden_boost">增强幅度</string>
     <string name="pnc_title">个性化降噪</string>
@@ -483,6 +489,7 @@
     <string name="dual_not_connected">未连接</string>
     <string name="dual_connect_q">连接 %1$s？</string>
     <string name="dual_disconnect_q">断开 %1$s？</string>
+    <string name="dual_forget_body">耳机将移除此设备。如需再次使用，请重新配对。</string>
     <string name="dual_preferred">优先设备</string>
     <string name="dual_preferred_auto">自动</string>
     <string name="dual_preferred_sub">在范围内时，耳机会优先连接此设备。</string>
@@ -866,8 +873,27 @@
     <string name="sc_color_blue">蓝色</string>
     <string name="sc_color_purple">紫色</string>
     <string name="sc_color_white">白色</string>
-    <string name="settings_engine_title">新引擎</string>
-    <string name="settings_engine_sub">新引擎控制耳机。如有功能变差，请关闭，应用将改用旧引擎。下次连接时生效。Soundcore 耳机始终使用新引擎。</string>
-    <string name="sc_find_sub">在一只耳机上播放提示音</string>
-    <string name="sc_find_hint">手机会在你选择的耳机上播放提示音。请先取下耳机。</string>
+    <string name="sc_find_sub">在耳机上播放提示音</string>
+    <string name="sc_find_hint">手机会在你选择的耳机上播放提示音。请先取下耳机。提示音每秒变大。</string>
+    <string name="sc_find_both">两侧</string>
+    <string name="sc_hearid_prepare">请找一个安静的地方，暂停所有音频并戴好两只耳机。每只耳朵会听到 9 个音。每次请回答是否听到。</string>
+    <string name="sc_hearid_step">第 %1$d 个音，共 %2$d 个。你听到了吗？</string>
+    <string name="sc_hearid_yes">听到了</string>
+    <string name="sc_hearid_no">没听到</string>
+    <string name="sc_hearid_vary">两次 1 kHz 的结果相差太大。请在更安静的地方重试。</string>
+    <string name="lowbat_title">低电量警告</string>
+    <string name="lowbat_main_sub">耳机电量低时警告一次</string>
+    <string name="lowbat_buds">耳机电量</string>
+    <string name="lowbat_buds_sub">电量较低的耳机达到此电量时警告</string>
+    <string name="lowbat_notif">通知</string>
+    <string name="lowbat_notif_sub">电量低时显示消息</string>
+    <string name="lowbat_sound">声音</string>
+    <string name="lowbat_sound_sub">通过耳机播放声音</string>
+    <string name="lowbat_tone">警告音</string>
+    <string name="lowbat_default_tone">默认提示音</string>
+    <string name="lowbat_play">播放</string>
+    <string name="lowbat_choose">选择音频文件</string>
+    <string name="lowbat_reset">使用默认提示音</string>
+    <string name="lowbat_msg_buds">耳机电量低：%1$d %%</string>
+    <string name="fall_msg">耳机可能已掉落，请立即检查。</string>
 </resources>

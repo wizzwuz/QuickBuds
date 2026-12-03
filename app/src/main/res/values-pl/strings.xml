@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Zwiększa przepływność i częstotliwość próbkowania, do 192 kHz</string>
     <string name="row_hires_sub_off">Standardowa przepływność i częstotliwość próbkowania (48 kHz)</string>
     <string name="row_hires_sub_codec">Telefon odtwarza %1$s. Aby uzyskać pełny efekt, wybierz %2$s w ustawieniach Bluetooth telefonu</string>
+    <string name="row_hires_sub_pc">Komputer odtwarza %1$s. Dźwięk wysokiej jakości wymaga LHDC lub LDAC, których ten komputer nie używa z tymi słuchawkami.</string>
     <string name="hires_needs_codec">Najpierw wybierz %2$s dla tych słuchawek w ustawieniach Bluetooth telefonu. Telefon odtwarza teraz %1$s.</string>
     <string name="codec_dialog_title">Słuchawki połączą się ponownie</string>
     <string name="codec_dialog_accept">Akceptuj</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pauza podczas snu</string>
     <string name="row_sleep_sub">Zatrzymuje muzykę, gdy zaśniesz</string>
     <string name="row_lost_title">Przypomnienie o zgubieniu</string>
+    <string name="row_lost_title_experimental">Przypomnienie o zgubieniu (eksperymentalne)</string>
     <string name="row_lost_sub">Przypomina, gdy słuchawka może się zgubić</string>
     <string name="row_find_phone_title">Znajdź telefon</string>
     <string name="row_find_phone_sub">Gest na słuchawce włącza dzwonek tego telefonu</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Poprzedni utwór</string>
     <string name="gesture_action_next">Następny utwór</string>
     <string name="gesture_action_assistant">Asystent głosowy</string>
+    <string name="gesture_action_open_app">Otwórz aplikację</string>
+    <string name="gesture_open_app_named">Otwórz %1$s</string>
+    <string name="open_app_hint">Gest otwiera tę aplikację. Dotknij go raz i w oknie systemowym wybierz QuickBuds z opcją „Zawsze”. Jeśli otworzy się inna aplikacja, wyczyść jej ustawienia domyślne w ustawieniach systemu.</string>
     <string name="gesture_action_game">Tryb gry</string>
     <string name="gesture_action_volume">Głośność</string>
     <string name="gesture_action_switch_track">Zmiana utworu</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Słuchawka została wyjęta. Włóż obie i spróbuj ponownie.</string>
     <string name="golden_scan_failed">Skanowanie uszu nie zostało ukończone. Spróbuj ponownie.</string>
     <string name="golden_refused">Słuchawki nie rozpoczęły testu. Spróbuj ponownie.</string>
+    <string name="test_busy_other_device">Słuchawki są zajęte przez inne połączone urządzenie. Wstrzymaj na nim dźwięk lub je odłącz i spróbuj ponownie.</string>
     <string name="golden_again">Spróbuj ponownie</string>
     <string name="golden_boost">Wzmocnienie</string>
     <string name="pnc_title">Spersonalizowana redukcja szumów</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Nie połączono</string>
     <string name="dual_connect_q">Połączyć z %1$s?</string>
     <string name="dual_disconnect_q">Rozłączyć %1$s?</string>
+    <string name="dual_forget_body">Słuchawki usuną to urządzenie. Aby go znowu używać, sparuj je ponownie.</string>
     <string name="dual_preferred">Preferowane urządzenie</string>
     <string name="dual_preferred_auto">Automatycznie</string>
     <string name="dual_preferred_sub">Gdy jest w zasięgu, słuchawki łączą się z nim najpierw.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Niebieski</string>
     <string name="sc_color_purple">Fioletowy</string>
     <string name="sc_color_white">Biały</string>
-    <string name="settings_engine_title">Nowy silnik</string>
-    <string name="settings_engine_sub">Nowy silnik steruje słuchawkami. Wyłącz go, jeśli coś działa gorzej; aplikacja użyje wtedy starego. Działa od następnego połączenia. Słuchawki Soundcore zawsze go używają.</string>
-    <string name="sc_find_sub">Odtwórz dźwięk w jednej słuchawce</string>
-    <string name="sc_find_hint">Telefon odtwarza sygnał w wybranej słuchawce. Najpierw wyjmij słuchawki z uszu.</string>
+    <string name="sc_find_sub">Odtwórz dźwięk w słuchawkach</string>
+    <string name="sc_find_hint">Telefon odtwarza sygnał w wybranej słuchawce. Najpierw wyjmij słuchawki z uszu. Sygnał co sekundę staje się głośniejszy.</string>
+    <string name="sc_find_both">Obie</string>
+    <string name="sc_hearid_prepare">Znajdź ciche miejsce, wstrzymaj dźwięk i włóż obie słuchawki. Każde ucho usłyszy 9 tonów. Za każdym razem odpowiedz, czy go słyszysz.</string>
+    <string name="sc_hearid_step">Ton %1$d z %2$d. Słyszysz go?</string>
+    <string name="sc_hearid_yes">Słyszę</string>
+    <string name="sc_hearid_no">Nie słyszę</string>
+    <string name="sc_hearid_vary">Dwa wyniki dla 1 kHz za bardzo się różnią. Spróbuj ponownie w cichszym miejscu.</string>
+    <string name="lowbat_title">Ostrzeżenie o niskiej baterii</string>
+    <string name="lowbat_main_sub">Ostrzegaj raz, gdy słuchawki się rozładowują</string>
+    <string name="lowbat_buds">Poziom słuchawek</string>
+    <string name="lowbat_buds_sub">Ostrzegaj, gdy słabsza słuchawka osiągnie ten poziom</string>
+    <string name="lowbat_notif">Powiadomienie</string>
+    <string name="lowbat_notif_sub">Pokaż wiadomość, gdy poziom jest niski</string>
+    <string name="lowbat_sound">Dźwięk</string>
+    <string name="lowbat_sound_sub">Odtwórz dźwięk przez słuchawki</string>
+    <string name="lowbat_tone">Dźwięk ostrzeżenia</string>
+    <string name="lowbat_default_tone">Ton domyślny</string>
+    <string name="lowbat_play">Odtwórz</string>
+    <string name="lowbat_choose">Wybierz plik audio</string>
+    <string name="lowbat_reset">Użyj tonu domyślnego</string>
+    <string name="lowbat_msg_buds">Niski poziom baterii słuchawek: %1$d %%</string>
+    <string name="fall_msg">Słuchawka mogła wypaść. Sprawdź teraz słuchawki.</string>
 </resources>

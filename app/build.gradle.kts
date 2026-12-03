@@ -40,7 +40,7 @@ android {
         // THE ONLY PLACE the version is declared. It used to live on <application> in the manifest,
         // where Android ignores it: every PC build up to 2026-09-23 shipped with NO version, which
         // UpdateActivity (reads PackageManager) and bundletool ("Version code not found") both hit.
-        versionName = "6.4.2"
+        versionName = "6.5.1"
         versionCode = versionCodeOf(versionName!!)
     }
 
@@ -124,9 +124,4 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // The Android stub of org.json throws in JVM tests.
     testImplementation("org.json:json:20240303")
-}
-
-tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    // The protocol-case generator writes testdata/protocol_cases.json only when asked: -Dqb.generate=true.
-    systemProperty("qb.generate", System.getProperty("qb.generate") ?: "false")
 }

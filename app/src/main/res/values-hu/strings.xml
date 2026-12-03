@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Növeli a bitrátát és a mintavételi arányt, akár 192 kHz-ig</string>
     <string name="row_hires_sub_off">Normál bitráta és mintavételi arány (48 kHz)</string>
     <string name="row_hires_sub_codec">A telefon %1$s-t játszik. A teljes hatáshoz válassza a %2$s-t a telefon Bluetooth-beállításaiban</string>
+    <string name="row_hires_sub_pc">A számítógép %1$s kodekkel játszik. A kiváló minőségű hanghoz LHDC vagy LDAC kell, ezt a számítógép ezekkel a fülhallgatókkal nem használja.</string>
     <string name="hires_needs_codec">Először válassza a %2$s-t ezekhez a fülhallgatókhoz a telefon Bluetooth-beállításaiban. A telefon most %1$s-t játszik.</string>
     <string name="codec_dialog_title">A fülhallgató újracsatlakozik</string>
     <string name="codec_dialog_accept">Elfogadás</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Szünet alváskor</string>
     <string name="row_sleep_sub">Leállítja a zenét, ha elalszol</string>
     <string name="row_lost_title">Elvesztés-emlékeztető</string>
+    <string name="row_lost_title_experimental">Elvesztés-emlékeztető (kísérleti)</string>
     <string name="row_lost_sub">Szól, ha egy fülhallgató elveszhet</string>
     <string name="row_find_phone_title">Telefon keresése</string>
     <string name="row_find_phone_sub">Egy fülhallgató-mozdulat megcsörgeti ezt a telefont</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Előző szám</string>
     <string name="gesture_action_next">Következő szám</string>
     <string name="gesture_action_assistant">Hangsegéd</string>
+    <string name="gesture_action_open_app">Alkalmazás megnyitása</string>
+    <string name="gesture_open_app_named">%1$s megnyitása</string>
+    <string name="open_app_hint">A gesztus ezt az alkalmazást nyitja meg. Koppints rá egyszer, és a rendszerablakban válaszd a QuickBuds-ot a „Mindig” gombbal. Ha más alkalmazás nyílik meg, töröld annak alapértelmezéseit a rendszerbeállításokban.</string>
     <string name="gesture_action_game">Játék mód</string>
     <string name="gesture_action_volume">Hangerő-szabályozás</string>
     <string name="gesture_action_switch_track">Számváltás</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Kivettél egy fülhallgatót. Tedd be mindkettőt, és próbáld újra.</string>
     <string name="golden_scan_failed">A fülszkennelés nem fejeződött be. Próbáld újra.</string>
     <string name="golden_refused">A fülhallgató nem indította el a tesztet. Próbáld újra.</string>
+    <string name="test_busy_other_device">A fülhallgató egy másik csatlakoztatott eszközzel van elfoglalva. Szüneteltesse rajta a hangot vagy bontsa a kapcsolatot, majd próbálja újra.</string>
     <string name="golden_again">Újra</string>
     <string name="golden_boost">Kiemelés</string>
     <string name="pnc_title">Személyre szabott zajszűrés</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Nincs csatlakoztatva</string>
     <string name="dual_connect_q">Csatlakozol ehhez: %1$s?</string>
     <string name="dual_disconnect_q">Leválasztod ezt: %1$s?</string>
+    <string name="dual_forget_body">A fülhallgató eltávolítja ezt az eszközt. Az újbóli használathoz párosítsd újra.</string>
     <string name="dual_preferred">Előnyben részesített eszköz</string>
     <string name="dual_preferred_auto">Automatikus</string>
     <string name="dual_preferred_sub">Ha hatótávon belül van, a fülhallgató először ehhez csatlakozik.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Kék</string>
     <string name="sc_color_purple">Lila</string>
     <string name="sc_color_white">Fehér</string>
-    <string name="settings_engine_title">Új motor</string>
-    <string name="settings_engine_sub">Az új motor vezérli a fülhallgatót. Kapcsolja ki, ha valami rosszabbul működik; az alkalmazás ekkor a régit használja. A következő csatlakozáskor lép életbe. A Soundcore fülhallgatók mindig ezt használják.</string>
-    <string name="sc_find_sub">Hang lejátszása az egyik fülhallgatón</string>
-    <string name="sc_find_hint">A telefon sípolást játszik le a választott fülhallgatón. Előbb vegye ki a fülhallgatókat.</string>
+    <string name="sc_find_sub">Hang lejátszása a fülhallgatókon</string>
+    <string name="sc_find_hint">A telefon sípolást játszik le a választott fülhallgatón. Előbb vegye ki a fülhallgatókat. A sípolás másodpercenként hangosabb lesz.</string>
+    <string name="sc_find_both">Mindkettő</string>
+    <string name="sc_hearid_prepare">Keressen csendes helyet, állítsa le a lejátszást, és tegye be mindkét fülhallgatót. Mindkét fül 9 hangot hall. Minden alkalommal válaszoljon, hogy hallja-e.</string>
+    <string name="sc_hearid_step">%1$d. hang / %2$d. Hallja?</string>
+    <string name="sc_hearid_yes">Hallom</string>
+    <string name="sc_hearid_no">Nem hallom</string>
+    <string name="sc_hearid_vary">A két 1 kHz-es eredmény túl eltérő. Próbálja újra csendesebb helyen.</string>
+    <string name="lowbat_title">Alacsony akkumulátor figyelmeztetés</string>
+    <string name="lowbat_main_sub">Egyszer figyelmeztet, ha a fülhallgató töltöttsége alacsony</string>
+    <string name="lowbat_buds">Fülhallgató szintje</string>
+    <string name="lowbat_buds_sub">Figyelmeztet, ha a gyengébb fülhallgató eléri ezt a szintet</string>
+    <string name="lowbat_notif">Értesítés</string>
+    <string name="lowbat_notif_sub">Üzenet megjelenítése, ha egy szint alacsony</string>
+    <string name="lowbat_sound">Hang</string>
+    <string name="lowbat_sound_sub">Hang lejátszása a fülhallgatón</string>
+    <string name="lowbat_tone">Figyelmeztető hang</string>
+    <string name="lowbat_default_tone">Alapértelmezett hang</string>
+    <string name="lowbat_play">Lejátszás</string>
+    <string name="lowbat_choose">Hangfájl kiválasztása</string>
+    <string name="lowbat_reset">Alapértelmezett hang használata</string>
+    <string name="lowbat_msg_buds">Alacsony a fülhallgató töltöttsége: %1$d %%</string>
+    <string name="fall_msg">Egy fülhallgató kieshetett. Most ellenőrizd a fülhallgatóidat.</string>
 </resources>

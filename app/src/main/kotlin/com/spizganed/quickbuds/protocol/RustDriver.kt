@@ -13,8 +13,7 @@ import org.json.JSONObject
  * ([com.spizganed.quickbuds.bluetooth.BudsConnectionManager]) owns the socket and the UI; this class feeds the
  * driver and runs its effects. All driver calls run on one thread, in order.
  *
- * On by default ([DEFAULT]); Settings › New engine turns it off. Off, the Kotlin layer drives the buds and
- * [RustShadow] compares.
+ * It is the only engine: without the native library, the app does not connect.
  */
 class RustDriver(private val shell: Shell) {
 
@@ -28,6 +27,14 @@ class RustDriver(private val shell: Shell) {
         fun ready()
         fun findPhone(ring: Boolean)
         fun hearing(event: JSONObject)
+        /** The lid closes: the link drops next, and no reconnect follows. */
+        fun lidClose()
+        /** The link gave no case level: read one from the BLE advertisement ([caseStandIn]). */
+        fun caseUnknown()
+        /** Fall detection: an earbud may have fallen out. */
+        fun fallen()
+        /** A bud gesture fired: [side] 1 left, 2 right; [act] the gesture as the buds report it; [func] its function. */
+        fun gesture(side: Int, act: Int, func: Int)
     }
 
     private val thread = HandlerThread("rust-driver").apply { start() }
@@ -67,6 +74,10 @@ class RustDriver(private val shell: Shell) {
                 e.has("ready") -> shell.ready()
                 e.has("findPhone") -> shell.findPhone(e.getBoolean("findPhone"))
                 e.has("hearing") -> shell.hearing(e.getJSONObject("hearing"))
+                e.has("lidClose") -> shell.lidClose()
+                e.has("caseUnknown") -> shell.caseUnknown()
+                e.has("fallen") -> shell.fallen()
+                e.has("gesture") -> e.getJSONObject("gesture").let { g -> shell.gesture(g.getInt("side"), g.getInt("act"), g.getInt("func")) }
             }
         }
         if (changed) nativeState(handle)?.let { st -> runCatching { JSONObject(st) }.getOrNull()?.let(shell::state) }
@@ -82,9 +93,9 @@ class RustDriver(private val shell: Shell) {
         handler.post { nativeSettings(handle, product, manual, clear, spatial, caseLevel ?: -1, eqJson) }
     }
 
-    /** [soundcore]: the brand of this link ([com.spizganed.quickbuds.bluetooth.ConnectPolicy.brand]). */
-    fun connected(name: String, soundcore: Boolean = false) = drive {
-        nativeBrand(handle, soundcore)
+    /** [brand]: the brand of this link ([Brand.detect]). */
+    fun connected(name: String, brand: Brand) = drive {
+        nativeBrand(handle, brand.id)
         nativeConnected(handle, now(), name)
     }
 
@@ -108,16 +119,17 @@ class RustDriver(private val shell: Shell) {
     companion object {
         private val loaded: Boolean = try { System.loadLibrary("buds_core_jni"); true } catch (_: Throwable) { false }
 
-        /** Settings › New engine. The next connect reads it. */
-        const val PREF = "devRustEngine"
-        /** The core drives the buds unless Settings turns it off; the Kotlin layer is the fallback. */
-        const val DEFAULT = true
-
-        fun enabled(c: Context): Boolean =
-            loaded && c.getSharedPreferences(ThemeRes.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(PREF, DEFAULT)
-
-        /** The native library loaded: Soundcore buds, which only the core drives, can connect. */
+        /** The native library loaded: without it, the app cannot talk to buds. */
         val libraryLoaded: Boolean get() = loaded
+
+        /** The core's brand id of buds ([Brand.detect]); null when no brand claims them or the library is missing. */
+        fun detect(offered: List<String>, name: String): String? =
+            if (loaded) runCatching { nativeDetect(offered.joinToString(","), name) }.getOrNull() else null
+
+        /** The services of one connect for the brand [id] ([Brand.services]); empty when the library is missing. */
+        fun services(id: String, offered: List<String>): List<String> =
+            if (!loaded) emptyList() else runCatching { nativeServices(id, offered.joinToString(",")) }.getOrNull()
+                ?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
 
         fun unhex(t: String): ByteArray = ByteArray(t.length / 2) { t.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
@@ -126,7 +138,9 @@ class RustDriver(private val shell: Shell) {
         private fun spaced(hex: String) = hex.chunked(2).joinToString(" ")
 
         @JvmStatic private external fun nativeNew(): Long
-        @JvmStatic private external fun nativeBrand(h: Long, soundcore: Boolean)
+        @JvmStatic private external fun nativeBrand(h: Long, brand: String)
+        @JvmStatic private external fun nativeDetect(offered: String, name: String): String?
+        @JvmStatic private external fun nativeServices(brand: String, offered: String): String?
         @JvmStatic private external fun nativeSettings(h: Long, product: String?, manual: String?, clearBattery: Boolean,
             phoneSpatial: Boolean, caseLevel: Int, eq: String?)
         @JvmStatic private external fun nativeConnected(h: Long, now: Long, name: String): String?

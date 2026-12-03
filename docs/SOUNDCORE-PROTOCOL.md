@@ -10,7 +10,8 @@ This is the RFCOMM protocol of Anker Soundcore earbuds and headphones, as QuickB
   make both from OpenSCQ30; do not edit them by hand.
 - `driver.rs`: the state, every write and the JSON for the apps.
 
-The Android app runs it through `core-jni/` (`sc_command`, `sc_state_json`).
+`app_json.rs` gives the Android app's JSON commands and state, and the `BudsDriver` interface. The Android app runs
+the driver through `core-jni/`.
 
 The source is [OpenSCQ30](https://github.com/Oppzippy/OpenSCQ30) (`lib/src/devices/soundcore/`, commit `c941bc4`),
 GPL-3.0-or-later. Its owner agreed to the port. The ported code carries the note "Copyright 2026 Kyle Scheuing,
@@ -30,7 +31,7 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
 
 ## 1. Connect
 
-- Brand pick (`ConnectPolicy.brand`): the buds list a service UUID that starts with
+- Brand pick (`Brand::detect`, `core/src/driver.rs`): the buds list a service UUID that starts with
   `0cf12d31-fac3-4553-bd80-d6832e7`, or their name starts with "soundcore". Else the OPPO driver runs `[OPENSCQ30]`.
   The last 5 hex digits of the vendor UUID name the model, for example `b3936` or `d1101`.
 - Service: the vendor UUIDs the buds list. Only buds without one get plain SPP `00001101-0000-1000-8000-00805f9b34fb`
@@ -39,7 +40,13 @@ D1202C, D1301, D1402. The names are in `app/src/main/assets/models.json` (`sound
 - The model: each table's serial number field is tried; the serial starts with the model number, for example
   `3936`. The tables of the models without a serial in their state (A3031, A3909, A3926, A3930, A3931, A3951)
   match the Bluetooth name instead. No match, or a packet shorter than the table: a `NOTE` log line and no state.
+- The user's model pick (the Model screen, an app id such as `A3931`) counts only when the serial and the name match
+  no model (a renamed device). The pick makes the driver ask for the state again. A model that the buds name wins.
 - Dual connection on: the driver asks for the device list (`0b 01`).
+- After the first state packet, the models without a firmware or serial field in their state ask `01 05` (A3031, A3909,
+  A3926, A3930, A3931, A3951). The A3947 and A3951 ask `01 7F`: their state has no LDAC byte `[OPENSCQ30]`.
+- Desktop (`desktop-tauri/src/bt.rs`): the brand comes from the cached service list (BlueZ, Windows) or the name.
+  The connect reads the SDP records of the buds and takes the vendor service, else plain SPP.
 - Android saves the brand only when the driver knows the model (its `Ready`); an OPPO link clears it.
   A Soundcore device counts as the buds for the auto-connect only with the name of a known model.
 
@@ -241,13 +248,24 @@ The desktop app does not connect to Soundcore buds yet.
 A Soundcore app capture of the A3936 (2026-11-24) shows these flows `[CAPTURE]`:
 
 - Find device sends no command. The phone plays the sound over A2DP, on the left or the right channel.
-  `SoundcoreFindSheet` does the same with a beep at the media volume.
+  `SoundcoreFindSheet` does the same: left, right or both, louder each second, at the full media volume.
 - Fit test: `09 01` with no body. The phone sets the volume to 0x5F and plays a test sound. After 10 s the buds
   answer `09 01` with 14 bytes; all 0 came with "Excellent seal" on both sides. Not ported.
 - HearID test: `03 83 01` turns the test mode on, and the buds switch ANC on (`06 01` push). The phone sets the
   volume to 0x7F and plays the tones over A2DP. `03 87` writes the result, the buds go back to their mode,
-  and `03 83 00` ends the test mode. The app's `03 87` has 1 in the byte after the age. The time is a
-  big-endian Unix time. Not ported.
+  and `03 83 00` ends the test mode. The time is a big-endian Unix time.
+- The result write (`hearId`, `set_hearid` in the driver): the HearID block is on (1), the HearID bands and the
+  custom bands are the gains of each ear (bands 9 and 10 are 0), the type is 0. The equalizer part keeps the
+  current bands, with bands 9 and 10 at 0 and -6 dB. The DRC bands are `apply_drc` of each ear's HearID bands,
+  with bands 9 and 10 at -1.2 and -12 dB. A test checks the whole body against the capture.
+- HearID off: not known. The equalizer writes of the HearID models always carry the HearID block (OpenSCQ30 has
+  no off write either). A capture of the Soundcore app that turns HearID off is necessary.
+- The Soundcore app's test `[VENDOR]`: tones at 1, 2, 4, 3, 8, 6, 1 (again), 0.5 and 0.25 kHz; each starts at
+  40 dB; heard = 10 dB down, not heard = 5 dB up, in -10 to 90 dB; a level heard twice is the threshold; two 1 kHz
+  results 15 dB or more apart fail the test. The app makes the tone; its level scale is not known.
+- `SoundcoreHearIdSheet` runs those steps with its own tone scale (`SoundcoreHearId.amplitude`). Each band gets
+  half its distance to the best threshold of both ears (0 to +12 dB, 0.5 dB steps), on a log-frequency line from the
+  test frequencies to the 8 equalizer bands. The result is relative, so the tone scale cancels out.
 - The app reads `05 01` on the fit test page (116 bytes back). Its meaning is unknown.
 
 ### Groups

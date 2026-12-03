@@ -63,6 +63,7 @@
     <string name="row_hires_sub">Raises the bitrate and sampling rate, up to 192 kHz</string>
     <string name="row_hires_sub_off">Standard bitrate and sampling rate (48 kHz)</string>
     <string name="row_hires_sub_codec">The phone plays %1$s. For the full effect choose %2$s in the phone\'s Bluetooth settings</string>
+    <string name="row_hires_sub_pc">The computer plays %1$s. High-quality audio needs LHDC or LDAC, which this computer does not use with these earbuds.</string>
     <string name="hires_needs_codec">First choose %2$s for these earbuds in the phone\'s Bluetooth settings. The phone plays %1$s now.</string>
     <string name="codec_dialog_title">Earbuds will reconnect</string>
     <string name="codec_dialog_accept">Accept</string>
@@ -137,6 +138,7 @@
     <string name="row_sleep_title">Pause when asleep</string>
     <string name="row_sleep_sub">Stops music if you fall asleep</string>
     <string name="row_lost_title">Lost reminder</string>
+    <string name="row_lost_title_experimental">Lost reminder (experimental)</string>
     <string name="row_lost_sub">Reminds you when an earbud may be lost</string>
     <string name="row_find_phone_title">Find phone</string>
     <string name="row_find_phone_sub">An earbud gesture rings this phone</string>
@@ -295,6 +297,9 @@
     <string name="gesture_action_prev">Previous track</string>
     <string name="gesture_action_next">Next track</string>
     <string name="gesture_action_assistant">Voice assistant</string>
+    <string name="gesture_action_open_app">Open app</string>
+    <string name="gesture_open_app_named">Open %1$s</string>
+    <string name="open_app_hint">The gesture opens this app. Tap the gesture once and pick QuickBuds with “Always” in the system dialog. If another app opens, clear its defaults in the system settings.</string>
     <string name="gesture_action_game">Game mode</string>
     <string name="gesture_action_volume">Volume control</string>
     <string name="gesture_action_switch_track">Switch track</string>
@@ -565,6 +570,7 @@
     <string name="golden_stopped_wear">An earbud came out. Put both in and try again.</string>
     <string name="golden_scan_failed">The ear scan did not finish. Try again.</string>
     <string name="golden_refused">The earbuds did not start the test. Try again.</string>
+    <string name="test_busy_other_device">Your earbuds are busy with another connected device. Pause its audio or disconnect it, then try again.</string>
     <string name="golden_again">Try again</string>
     <string name="golden_boost">Boost</string>
     <string name="pnc_title">Personalized noise cancellation</string>
@@ -593,6 +599,7 @@
     <string name="dual_not_connected">Not connected</string>
     <string name="dual_connect_q">Connect %1$s?</string>
     <string name="dual_disconnect_q">Disconnect %1$s?</string>
+    <string name="dual_forget_body">The earbuds remove this device. To use it again, pair it again.</string>
     <string name="dual_preferred">Preferred device</string>
     <string name="dual_preferred_auto">Automatic</string>
     <string name="dual_preferred_sub">When it is in range, the earbuds connect to it first.</string>
@@ -968,8 +975,27 @@
     <string name="sc_color_blue">Blue</string>
     <string name="sc_color_purple">Purple</string>
     <string name="sc_color_white">White</string>
-    <string name="settings_engine_title">New engine</string>
-    <string name="settings_engine_sub">The new engine drives the earbuds. Turn it off if something works worse; the app then uses the old one. Applies on the next connect. Soundcore earbuds always use it.</string>
-    <string name="sc_find_sub">Play a tone on one earbud</string>
-    <string name="sc_find_hint">The phone plays a beep on the earbud you pick. Take the earbuds out first.</string>
+    <string name="sc_find_sub">Play a tone on the earbuds</string>
+    <string name="sc_find_hint">The phone plays a beep on the earbud you pick. Take the earbuds out first. The beep gets louder each second.</string>
+    <string name="sc_find_both">Both</string>
+    <string name="sc_hearid_prepare">Find a quiet place, pause any audio and put both earbuds in. Each ear hears 9 tones. Answer each time if you hear it.</string>
+    <string name="sc_hearid_step">Tone %1$d of %2$d. Do you hear it?</string>
+    <string name="sc_hearid_yes">I hear it</string>
+    <string name="sc_hearid_no">I don\'t hear it</string>
+    <string name="sc_hearid_vary">The two 1 kHz results differ too much. Try again in a quieter place.</string>
+    <string name="lowbat_title">Low battery warning</string>
+    <string name="lowbat_main_sub">Warn once when the earbuds run low</string>
+    <string name="lowbat_buds">Earbuds level</string>
+    <string name="lowbat_buds_sub">Warn when the lower earbud reaches this level</string>
+    <string name="lowbat_notif">Notification</string>
+    <string name="lowbat_notif_sub">Show a message when a level is low</string>
+    <string name="lowbat_sound">Sound</string>
+    <string name="lowbat_sound_sub">Play a sound through the earbuds</string>
+    <string name="lowbat_tone">Warning sound</string>
+    <string name="lowbat_default_tone">Default tone</string>
+    <string name="lowbat_play">Play</string>
+    <string name="lowbat_choose">Choose audio file</string>
+    <string name="lowbat_reset">Use default tone</string>
+    <string name="lowbat_msg_buds">Earbuds battery low: %1$d %%</string>
+    <string name="fall_msg">An earbud may have fallen out. Check your earbuds now.</string>
 </resources>

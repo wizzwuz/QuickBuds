@@ -42,6 +42,10 @@ pub const BASS_BANDS: &str = "bassBands";
 // Dual connection parts.
 pub const DUAL_PRIORITY: &str = "dualPriority";
 pub const DUAL_DEVICES: &str = "dualDevices";
+/// Connect and disconnect another device on the list.
+pub const DUAL_MANAGE: &str = "dualManage";
+/// Forget another device on the list.
+pub const DUAL_FORGET: &str = "dualForget";
 
 /// The `0x0403` switches that are a row of their own: (feature id, row key). Same keys as `RowRules.kt`.
 pub const SWITCH_ROWS: [(u8, &str); 17] = [
@@ -134,6 +138,8 @@ pub fn rows(i: &Input) -> BTreeSet<&'static str> {
     add(has(FEATURE_DUAL), DUAL_DEVICES);
     let priority = p.dual_device("setPriorityDevice");
     add(has(FEATURE_DUAL) && priority && accepts(CMD_MULTI_CONNECT), DUAL_PRIORITY);
+    add(has(FEATURE_DUAL) && device_route(p.dual_device("connectDisconnectDevice"), p.device_action(), accepts).is_some(), DUAL_MANAGE);
+    add(has(FEATURE_DUAL) && device_route(p.dual_device("unpairDevice"), p.device_action(), accepts).is_some(), DUAL_FORGET);
     out
 }
 
@@ -282,6 +288,29 @@ mod tests {
         let known = serde_json::json!({ "id": "X" });
         assert!(!rows(&Input { model: Some(&known), reply: Some(&reply), bitmap: Some(&caps), ..Default::default() })
             .contains(PERSONAL_ANC));
+    }
+
+    #[test]
+    fn device_rows_follow_the_route() {
+        let reply = HashMap::from([(FEATURE_DUAL, 1)]);
+        let row = |m: &Value, caps: &[u16]| rows(&Input { model: Some(m), reply: Some(&reply), bitmap: Some(caps), ..Default::default() });
+        let plain = serde_json::json!({ "id": "X" });
+        let none = row(&plain, &[]);
+        assert!(none.contains(DUAL_DEVICES) && !none.contains(DUAL_MANAGE) && !none.contains(DUAL_FORGET));
+        // realme Link's form: its models only. The bit is shared with 0x0112 (OnePlus Buds 4 ignore 0x040B).
+        assert!(!row(&plain, &[CMD_DEVICE_ACTION]).contains(DUAL_MANAGE));
+        let realme = serde_json::json!({ "id": "Z", "deviceAction": 1 });
+        let tl = row(&realme, &[CMD_DEVICE_ACTION]);
+        assert!(tl.contains(DUAL_MANAGE) && tl.contains(DUAL_FORGET));
+        // HeyMelody's form needs the model's function and the command.
+        let hm = serde_json::json!({ "id": "Y", "dualDevice": ["connectDisconnectDevice"] });
+        let got = row(&hm, &[CMD_MULTI_CONNECT]);
+        assert!(got.contains(DUAL_MANAGE) && !got.contains(DUAL_FORGET));
+        let both = |c| c == CMD_MULTI_CONNECT || c == CMD_DEVICE_ACTION;
+        assert_eq!(device_route(true, true, both), Some(CMD_MULTI_CONNECT));
+        assert_eq!(device_route(false, true, both), Some(CMD_DEVICE_ACTION));
+        assert_eq!(device_route(false, false, both), None);
+        assert_eq!(device_route(true, true, |_| false), None);
     }
 
     #[test]

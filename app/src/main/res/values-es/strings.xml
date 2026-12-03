@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Aumenta la tasa de bits y la frecuencia de muestreo, hasta 192 kHz</string>
     <string name="row_hires_sub_off">Tasa de bits y frecuencia de muestreo estándar (48 kHz)</string>
     <string name="row_hires_sub_codec">El teléfono reproduce %1$s. Para el efecto completo elige %2$s en los ajustes de Bluetooth del teléfono</string>
+    <string name="row_hires_sub_pc">El ordenador reproduce %1$s. El audio de alta calidad necesita LHDC o LDAC, que este ordenador no usa con estos auriculares.</string>
     <string name="hires_needs_codec">Primero elige %2$s para estos auriculares en los ajustes de Bluetooth del teléfono. El teléfono ahora reproduce %1$s.</string>
     <string name="codec_dialog_title">Los auriculares se volverán a conectar</string>
     <string name="codec_dialog_accept">Aceptar</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Pausa al dormir</string>
     <string name="row_sleep_sub">Detiene la música si te duermes</string>
     <string name="row_lost_title">Aviso de pérdida</string>
+    <string name="row_lost_title_experimental">Aviso de pérdida (experimental)</string>
     <string name="row_lost_sub">Te avisa cuando un auricular podría perderse</string>
     <string name="row_find_phone_title">Buscar teléfono</string>
     <string name="row_find_phone_sub">Un gesto del auricular hace sonar este teléfono</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Pista anterior</string>
     <string name="gesture_action_next">Pista siguiente</string>
     <string name="gesture_action_assistant">Asistente de voz</string>
+    <string name="gesture_action_open_app">Abrir app</string>
+    <string name="gesture_open_app_named">Abrir %1$s</string>
+    <string name="open_app_hint">El gesto abre esta app. Púlsalo una vez y elige QuickBuds con «Siempre» en el diálogo del sistema. Si se abre otra app, borra sus valores predeterminados en los ajustes del sistema.</string>
     <string name="gesture_action_game">Modo juego</string>
     <string name="gesture_action_volume">Control de volumen</string>
     <string name="gesture_action_switch_track">Cambiar de pista</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Se quitó un auricular. Ponte ambos e inténtalo de nuevo.</string>
     <string name="golden_scan_failed">El escaneo de oídos no terminó. Inténtalo de nuevo.</string>
     <string name="golden_refused">Los auriculares no iniciaron la prueba. Inténtalo de nuevo.</string>
+    <string name="test_busy_other_device">Tus auriculares están ocupados con otro dispositivo conectado. Pausa su audio o desconéctalo y vuelve a intentarlo.</string>
     <string name="golden_again">Reintentar</string>
     <string name="golden_boost">Realce</string>
     <string name="pnc_title">Cancelación de ruido personalizada</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">No conectado</string>
     <string name="dual_connect_q">¿Conectar %1$s?</string>
     <string name="dual_disconnect_q">¿Desconectar %1$s?</string>
+    <string name="dual_forget_body">Los auriculares eliminan este dispositivo. Para usarlo de nuevo, vuelve a vincularlo.</string>
     <string name="dual_preferred">Dispositivo preferido</string>
     <string name="dual_preferred_auto">Automático</string>
     <string name="dual_preferred_sub">Cuando esté al alcance, los auriculares se conectarán primero a él.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Azul</string>
     <string name="sc_color_purple">Morado</string>
     <string name="sc_color_white">Blanco</string>
-    <string name="settings_engine_title">Motor nuevo</string>
-    <string name="settings_engine_sub">El motor nuevo controla los auriculares. Desactívalo si algo funciona peor; la app usará el anterior. Se aplica en la próxima conexión. Los auriculares Soundcore siempre lo usan.</string>
-    <string name="sc_find_sub">Reproducir un tono en un auricular</string>
-    <string name="sc_find_hint">El teléfono reproduce un pitido en el auricular que elijas. Quítate primero los auriculares.</string>
+    <string name="sc_find_sub">Reproducir un tono en los auriculares</string>
+    <string name="sc_find_hint">El teléfono reproduce un pitido en el auricular que elijas. Quítate primero los auriculares. El pitido sube de volumen cada segundo.</string>
+    <string name="sc_find_both">Ambos</string>
+    <string name="sc_hearid_prepare">Busca un lugar tranquilo, pausa el audio y ponte los dos auriculares. Cada oído oye 9 tonos. Responde cada vez si lo oyes.</string>
+    <string name="sc_hearid_step">Tono %1$d de %2$d. ¿Lo oyes?</string>
+    <string name="sc_hearid_yes">Lo oigo</string>
+    <string name="sc_hearid_no">No lo oigo</string>
+    <string name="sc_hearid_vary">Los dos resultados de 1 kHz difieren demasiado. Inténtalo de nuevo en un lugar más tranquilo.</string>
+    <string name="lowbat_title">Aviso de batería baja</string>
+    <string name="lowbat_main_sub">Avisar una vez cuando los auriculares se agoten</string>
+    <string name="lowbat_buds">Nivel de los auriculares</string>
+    <string name="lowbat_buds_sub">Avisar cuando el auricular con menos carga llegue a este nivel</string>
+    <string name="lowbat_notif">Notificación</string>
+    <string name="lowbat_notif_sub">Mostrar un mensaje cuando un nivel sea bajo</string>
+    <string name="lowbat_sound">Sonido</string>
+    <string name="lowbat_sound_sub">Reproducir un sonido por los auriculares</string>
+    <string name="lowbat_tone">Sonido de aviso</string>
+    <string name="lowbat_default_tone">Tono predeterminado</string>
+    <string name="lowbat_play">Reproducir</string>
+    <string name="lowbat_choose">Elegir archivo de audio</string>
+    <string name="lowbat_reset">Usar el tono predeterminado</string>
+    <string name="lowbat_msg_buds">Batería de los auriculares baja: %1$d %%</string>
+    <string name="fall_msg">Puede que se haya caído un auricular. Revisa tus auriculares ahora.</string>
 </resources>

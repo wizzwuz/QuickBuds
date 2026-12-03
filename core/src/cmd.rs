@@ -63,9 +63,9 @@ pub fn batch(queries: &[Frame]) -> Frame {
 
 // --- Reads ---
 
-/// `0x0106` with the fixed sequence `0xF0`, as `queryBattery` (`Commands.kt` 250).
+/// `0x0106` with the fixed sequence `0xF0`, as the former Kotlin `queryBattery`.
 pub fn battery() -> Message { Message { cmd: 0x0106, seq: 0xF0, payload: vec![] } }
-/// `0x0109` with the fixed sequence `0xF2`, as `queryWearingStatus` (`Commands.kt` 254).
+/// `0x0109` with the fixed sequence `0xF2`, as the former Kotlin `queryWearingStatus`.
 pub fn wearing() -> Message { Message { cmd: 0x0109, seq: 0xF2, payload: vec![] } }
 pub fn firmware() -> Frame { (0x0105, vec![]) }
 /// `0x010C <what> <arg>`: `01 01` current mode, `02 01` shared hold cycle (`02 03` left, `02 04` right), `04 01` the level Smart chose.
@@ -163,6 +163,8 @@ pub fn game_sound_read() -> Frame { (0x012B, vec![]) }
 pub fn game_sound(kind: u8) -> Frame { (0x0423, vec![kind, 1]) }
 /// `0x0420 01 <state>`: a game app is in the foreground. Applies only while feature `21` is on.
 pub fn game_eq(in_game: bool) -> Frame { (0x0420, vec![1, in_game as u8]) }
+/// `0x0407 <01|00>`: volume enhancer. The buds report it in no read.
+pub fn volume_enhancer(on: bool) -> Frame { (0x0407, vec![on as u8]) }
 /// The codecs in a mask, as the app offers them: LHDC (7) is dropped when LHDC V5 (8) is offered too.
 pub fn codecs_of(mask: u16) -> Vec<u8> {
     let all: Vec<u8> = (1..=8).filter(|c| mask & (1 << (c - 1)) != 0).collect();
@@ -180,8 +182,23 @@ pub fn personal_anc_stored() -> Frame { (0x011A, vec![]) }
 // --- Dual connection (OPPO-PROTOCOL.md section 19) ---
 
 pub fn devices_read() -> Frame { (0x0112, vec![]) }
-/// `0x0429 01|02 <MAC>`: connect or disconnect a device. The MAC is in written order.
-pub fn device_connect(mac: [u8; 6], on: bool) -> Frame { (0x0429, [&[if on { 1 } else { 2 }][..], &mac].concat()) }
+/// An action on another device on the dual-connection list.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DeviceAct { Connect, Disconnect, Forget }
+
+/// `0x0429 01|02|03 <MAC>`: HeyMelody's device manager: connect, disconnect, unpair. The MAC is in written order.
+pub fn device_manager(mac: [u8; 6], act: DeviceAct) -> Frame {
+    let a = match act { DeviceAct::Connect => 1, DeviceAct::Disconnect => 2, DeviceAct::Forget => 3 };
+    (0x0429, [&[a][..], &mac].concat())
+}
+/// `0x040B 01 <MAC> <action>`: realme Link's: 00 disconnect, 01 connect, 02 forget. The MAC is in list order,
+/// the reverse of the written order.
+pub fn device_action(mac: [u8; 6], act: DeviceAct) -> Frame {
+    let a = match act { DeviceAct::Disconnect => 0, DeviceAct::Connect => 1, DeviceAct::Forget => 2 };
+    let mut rev = mac;
+    rev.reverse();
+    (0x040B, [&[1][..], &rev, &[a]].concat())
+}
 /// `0x0429 04 00` automatic, `04 01 <MAC>` a chosen device.
 pub fn preferred_set(mac: Option<[u8; 6]>) -> Frame {
     (0x0429, match mac { None => vec![4, 0], Some(m) => [&[4, 1][..], &m].concat() })
@@ -245,14 +262,26 @@ mod tests {
 
     fn packet(m: &Message) -> Vec<u8> { encode(m, BUDGET).remove(0) }
 
-    /// The builders fix the sequence: `Commands.kt` 250 (battery) and 254 (wearing).
+    #[test]
+    fn device_actions_in_both_forms() {
+        use super::{device_action, device_manager, DeviceAct};
+        let mac = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66];
+        assert_eq!(device_manager(mac, DeviceAct::Forget), (0x0429, vec![3, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66]));
+        assert_eq!(device_manager(mac, DeviceAct::Disconnect).1[0], 2);
+        // realme Link: the MAC in list order, the action last.
+        assert_eq!(device_action(mac, DeviceAct::Disconnect), (0x040B, vec![1, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11, 0]));
+        assert_eq!(device_action(mac, DeviceAct::Connect).1[7], 1);
+        assert_eq!(device_action(mac, DeviceAct::Forget).1[7], 2);
+    }
+
+    /// The builders fix the sequence: the battery read `F0`, the wearing read `F2` (OPPO-PROTOCOL.md section 13).
     #[test]
     fn fixed_sequences_match_legacy_packets() {
         assert_eq!(battery(), Message { cmd: 0x0106, seq: 0xF0, payload: vec![] });
-        // queryBattery, Commands.kt 250: AA 07 00 00 06 01 F0 00 00.
+        // AA 07 00 00 06 01 F0 00 00.
         assert_eq!(packet(&battery()), [0xAA, 0x07, 0x00, 0x00, 0x06, 0x01, 0xF0, 0x00, 0x00]);
         assert_eq!(wearing(), Message { cmd: 0x0109, seq: 0xF2, payload: vec![] });
-        // queryWearingStatus, Commands.kt 254: AA 07 00 00 09 01 F2 00 00.
+        // AA 07 00 00 09 01 F2 00 00.
         assert_eq!(packet(&wearing()), [0xAA, 0x07, 0x00, 0x00, 0x09, 0x01, 0xF2, 0x00, 0x00]);
     }
 }

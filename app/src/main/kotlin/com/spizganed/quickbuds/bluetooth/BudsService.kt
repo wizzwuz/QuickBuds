@@ -23,8 +23,6 @@ import com.spizganed.quickbuds.protocol.AncModes
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.Feature
-import com.spizganed.quickbuds.protocol.FeatureSync
-import com.spizganed.quickbuds.protocol.FeatureSyncConfig
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.ui.OnCallGesture
 import com.spizganed.quickbuds.ui.ThemeRes
@@ -686,6 +684,18 @@ class BudsService : Service(), BudsConnectionManager.Listener {
             if (right != null || clear) st.rightBattery = right ?: -1
         }
         updateNotification()
+        checkLowBattery(left, right, chargingLeft, chargingRight)
+    }
+
+    private val lowBattery = LowBatteryWarner()
+
+    /** Settings › Notifications › Low battery warning. Every brand reports its levels through [onBattery], so this one place covers them all. */
+    private fun checkLowBattery(left: Int?, right: Int?, chargingLeft: Boolean, chargingRight: Boolean) {
+        if (!LowBatteryAlert.enabled(this)) { lowBattery.reset(); return }
+        lowBattery.update(left, right, chargingLeft, chargingRight, LowBatteryAlert.budsAt(this))?.let {
+            svcLog("[SVC] Low battery warning: $it %")
+            LowBatteryAlert.warn(this, it)
+        }
     }
 
     override fun onWearState(leftRaw: Int, rightRaw: Int, caseSt: Int) {
@@ -785,17 +795,12 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
         val gameId = Capabilities.gameModeId(this)
         statusLog("[TILE] Low latency=$enabled (feature id=$gameId)")
-        m.requestSetting(
-            gameId,
-            listOf(gameId to if (enabled) 1 else 0),
-            FeatureSyncConfig.gameConfirm(ModelCatalog.current(this)?.json)
-        )
+        m.setFeature(gameId, enabled)
     }
 
     /**
      * Quick Settings floating-panel feature changes. LHDC (the app's Hi-Res feature) and Spatial
-     * Sound are mutually exclusive here. Spatial is written first because that is the order used
-     * by the app/protocol when a codec restart is needed.
+     * Sound are mutually exclusive; RustDriver handles coupled switches and restarts.
      */
     private fun sendTileFeature(feature: Int, enabled: Boolean) {
         val m = manager
@@ -805,53 +810,23 @@ class BudsService : Service(), BudsConnectionManager.Listener {
         }
         val spatialByType = RowRules.spatialByType(ModelCatalog.current(this)?.json, Capabilities.commands(this))
         val currentStates = m.featureStates
-        val writes: List<Pair<Int, Int>>
-        val key: Int
-        val restarts: Boolean
 
         if (feature == Feature.SPATIAL_SOUND && spatialByType) {
             m.setSpatialType(if (enabled) 1 else 0)
             if (enabled && currentStates[Feature.HIRES_CODEC] == 1) {
-                handler.postDelayed({
-                    m.requestSetting(
-                        Feature.HIRES_CODEC,
-                        listOf(Feature.HIRES_CODEC to 0),
-                        FeatureSync.Confirm.READ,
-                        restarts = true
-                    )
-                }, 300)
+                handler.postDelayed({ m.setFeature(Feature.HIRES_CODEC, false) }, 300)
             }
             return
         }
 
         if (feature == Feature.HIRES_CODEC && enabled && spatialByType) {
             m.setSpatialType(0)
-            handler.postDelayed({
-                m.requestSetting(
-                    Feature.HIRES_CODEC,
-                    listOf(Feature.HIRES_CODEC to 1),
-                    FeatureSync.Confirm.READ,
-                    restarts = true
-                )
-            }, 300)
+            handler.postDelayed({ m.setFeature(Feature.HIRES_CODEC, true) }, 300)
             return
         }
 
-        key = feature
-        writes = when {
-            feature == Feature.HIRES_CODEC && enabled -> listOf(
-                Feature.SPATIAL_SOUND to 0,
-                Feature.HIRES_CODEC to 1
-            )
-            feature == Feature.SPATIAL_SOUND && enabled -> listOf(
-                Feature.SPATIAL_SOUND to 1,
-                Feature.HIRES_CODEC to 0
-            )
-            else -> listOf(feature to if (enabled) 1 else 0)
-        }
-        restarts = writes.any { it.first == Feature.HIRES_CODEC }
-        statusLog("[TILE] Feature id=$feature enabled=$enabled writes=$writes")
-        m.requestSetting(key, writes, FeatureSync.Confirm.READ, restarts = restarts)
+        statusLog("[TILE] Feature id=$feature enabled=$enabled")
+        m.setFeature(feature, enabled)
     }
 
     /** Send a Quick Settings tile request through the same model-aware ANC controller as the UI. */

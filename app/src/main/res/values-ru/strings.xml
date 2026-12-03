@@ -39,6 +39,7 @@
     <string name="row_hires_sub">Повышает битрейт и частоту дискретизации, до 192 кГц</string>
     <string name="row_hires_sub_off">Стандартный битрейт и частота дискретизации (48 кГц)</string>
     <string name="row_hires_sub_codec">Телефон воспроизводит %1$s. Для полного эффекта выберите %2$s в настройках Bluetooth телефона</string>
+    <string name="row_hires_sub_pc">Компьютер воспроизводит %1$s. Для высокого качества звука нужен LHDC или LDAC, а этот компьютер не использует их с этими наушниками.</string>
     <string name="hires_needs_codec">Сначала выберите %2$s для этих наушников в настройках Bluetooth телефона. Телефон сейчас воспроизводит %1$s.</string>
     <string name="codec_dialog_title">Наушники переподключатся</string>
     <string name="codec_dialog_accept">Принять</string>
@@ -109,6 +110,7 @@
     <string name="row_sleep_title">Пауза во сне</string>
     <string name="row_sleep_sub">Останавливает музыку, если вы уснули</string>
     <string name="row_lost_title">Напоминание о потере</string>
+    <string name="row_lost_title_experimental">Напоминание о потере (экспериментальное)</string>
     <string name="row_lost_sub">Напоминает, если наушник может потеряться</string>
     <string name="row_find_phone_title">Найти телефон</string>
     <string name="row_find_phone_sub">Жест на наушнике включает звонок этого телефона</string>
@@ -238,6 +240,9 @@
     <string name="gesture_action_prev">Предыдущий трек</string>
     <string name="gesture_action_next">Следующий трек</string>
     <string name="gesture_action_assistant">Голосовой помощник</string>
+    <string name="gesture_action_open_app">Открыть приложение</string>
+    <string name="gesture_open_app_named">Открыть %1$s</string>
+    <string name="open_app_hint">Жест открывает это приложение. Коснитесь его один раз и в системном окне выберите QuickBuds и «Всегда». Если открывается другое приложение, сбросьте его настройки по умолчанию в системных настройках.</string>
     <string name="gesture_action_game">Игровой режим</string>
     <string name="gesture_action_volume">Громкость</string>
     <string name="gesture_action_switch_track">Смена трека</string>
@@ -453,6 +458,7 @@
     <string name="golden_stopped_wear">Наушник вынут. Вставьте оба и попробуйте снова.</string>
     <string name="golden_scan_failed">Сканирование ушей не завершилось. Попробуйте снова.</string>
     <string name="golden_refused">Наушники не запустили тест. Попробуйте снова.</string>
+    <string name="test_busy_other_device">Наушники заняты другим подключённым устройством. Поставьте на нём звук на паузу или отключите его и повторите попытку.</string>
     <string name="golden_again">Повторить</string>
     <string name="golden_boost">Усиление</string>
     <string name="pnc_title">Персональное шумоподавление</string>
@@ -481,6 +487,7 @@
     <string name="dual_not_connected">Не подключено</string>
     <string name="dual_connect_q">Подключить %1$s?</string>
     <string name="dual_disconnect_q">Отключить %1$s?</string>
+    <string name="dual_forget_body">Наушники удалят это устройство. Чтобы снова использовать его, выполните сопряжение заново.</string>
     <string name="dual_preferred">Предпочтительное устройство</string>
     <string name="dual_preferred_auto">Автоматически</string>
     <string name="dual_preferred_sub">Когда оно рядом, наушники подключаются к нему в первую очередь.</string>
@@ -864,8 +871,27 @@
     <string name="sc_color_blue">Синий</string>
     <string name="sc_color_purple">Фиолетовый</string>
     <string name="sc_color_white">Белый</string>
-    <string name="settings_engine_title">Новый движок</string>
-    <string name="settings_engine_sub">Новый движок управляет наушниками. Выключите его, если что-то работает хуже; тогда приложение использует старый. Действует со следующего подключения. Наушники Soundcore используют его всегда.</string>
-    <string name="sc_find_sub">Сигнал на одном наушнике</string>
-    <string name="sc_find_hint">Телефон воспроизводит сигнал на выбранном наушнике. Сначала выньте наушники из ушей.</string>
+    <string name="sc_find_sub">Сигнал на наушниках</string>
+    <string name="sc_find_hint">Телефон воспроизводит сигнал на выбранном наушнике. Сначала выньте наушники из ушей. Сигнал становится громче каждую секунду.</string>
+    <string name="sc_find_both">Оба</string>
+    <string name="sc_hearid_prepare">Найдите тихое место, остановите воспроизведение и вставьте оба наушника. Каждое ухо услышит 9 тонов. Каждый раз отвечайте, слышите ли вы тон.</string>
+    <string name="sc_hearid_step">Тон %1$d из %2$d. Вы его слышите?</string>
+    <string name="sc_hearid_yes">Слышу</string>
+    <string name="sc_hearid_no">Не слышу</string>
+    <string name="sc_hearid_vary">Два результата для 1 кГц слишком разные. Повторите в более тихом месте.</string>
+    <string name="lowbat_title">Предупреждение о низком заряде</string>
+    <string name="lowbat_main_sub">Один раз предупреждать, когда заряд наушников низкий</string>
+    <string name="lowbat_buds">Уровень наушников</string>
+    <string name="lowbat_buds_sub">Предупреждать, когда менее заряженный наушник достигнет этого уровня</string>
+    <string name="lowbat_notif">Уведомление</string>
+    <string name="lowbat_notif_sub">Показывать сообщение при низком уровне</string>
+    <string name="lowbat_sound">Звук</string>
+    <string name="lowbat_sound_sub">Воспроизводить звук в наушниках</string>
+    <string name="lowbat_tone">Звук предупреждения</string>
+    <string name="lowbat_default_tone">Тон по умолчанию</string>
+    <string name="lowbat_play">Воспроизвести</string>
+    <string name="lowbat_choose">Выбрать аудиофайл</string>
+    <string name="lowbat_reset">Использовать тон по умолчанию</string>
+    <string name="lowbat_msg_buds">Низкий заряд наушников: %1$d %%</string>
+    <string name="fall_msg">Возможно, наушник выпал. Проверьте наушники сейчас.</string>
 </resources>

@@ -1,9 +1,13 @@
-//! The link to the buds on its own thread: finds them, opens the socket and runs the OPPO driver
-//! (`buds_core::oppo::driver`) on it. The driver holds the protocol; this file holds the I/O, the clock and the
+//! The link to the buds on its own thread: finds them, opens the socket and runs the driver of their brand on it
+//! (`buds_core::driver::BudsDriver`). The driver holds the protocol; this file holds the I/O, the clock and the
 //! settings file. Nothing is polled after connect.
 
 use crate::bt;
-use buds_core::oppo::driver::{Driver, Effect, Settings};
+use buds_core::driver::{Brand, BudsDriver, Effect};
+use buds_core::model::Wear;
+use buds_core::oppo::driver::{Driver, Settings};
+use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -42,7 +46,34 @@ fn save_case_level(addr: u64, level: serde_json::Value) {
     crate::save_setting("case_levels", all.into());
 }
 
-type Emit = Box<dyn Fn(Snapshot) + Send>;
+/// A command for the link thread. `Oppo`: a typed command for the OPPO driver (the OPPO pages). `Json`: a UI command
+/// for the driver of any brand, the same JSON the Android app sends (`{"c": <name>, ...}`, docs/CORE-API.md).
+pub enum Ui { Connect, Disconnect, Oppo(Cmd), Json(Value) }
+
+impl From<Cmd> for Ui {
+    fn from(c: Cmd) -> Self {
+        match c {
+            Cmd::Connect => Ui::Connect,
+            Cmd::Disconnect => Ui::Disconnect,
+            c => Ui::Oppo(c),
+        }
+    }
+}
+
+/// A new state: the snapshot, and on a link of another brand than OPPO the driver's state (`app_state`, with `brand`).
+type Emit = Box<dyn Fn(Snapshot, Option<Value>) + Send>;
+
+/// The OPPO driver, when `d` is one: its typed commands, settings and snapshot.
+fn oppo(d: &mut dyn BudsDriver) -> Option<&mut Driver> { d.as_any_mut().downcast_mut::<Driver>() }
+
+/// The state for the pages: the OPPO snapshot, or for another brand the snapshot from the brand-neutral state and the
+/// driver's own state.
+fn state_of(d: &mut dyn BudsDriver) -> (Snapshot, Option<Value>) {
+    match oppo(d) {
+        Some(o) => (o.snapshot().clone(), None),
+        None => (common_snapshot(d), Some(d.app_state())),
+    }
+}
 
 /// One packet log line (Dev tools).
 pub struct Line {
@@ -68,7 +99,7 @@ pub(crate) fn log(dir: &'static str, bytes: Vec<u8>, human: Option<String>) {
     LOG.lock().unwrap().push(line);
 }
 
-pub fn spawn(emit: impl Fn(Snapshot) + Send + 'static) -> Sender<Cmd> {
+pub fn spawn(emit: impl Fn(Snapshot, Option<Value>) + Send + 'static) -> Sender<Ui> {
     let (tx, rx) = channel();
     std::thread::spawn(move || run(rx, Box::new(emit)));
     tx
@@ -89,18 +120,20 @@ fn remember(addr: u64) {
     crate::save_setting("buds", list.iter().map(|a| format!("{a:012X}")).collect::<Vec<_>>().into());
 }
 
-fn run(rx: Receiver<Cmd>, emit: Emit) {
+fn run(rx: Receiver<Ui>, emit: Emit) {
     let mut paused = false;
     let mut manual = false;
-    let mut driver = Driver::new(settings(0));
+    // One driver for each brand, kept across links (as `core-jni` keeps them). The OPPO one also runs with no link.
+    let mut drivers: HashMap<Brand, Box<dyn BudsDriver>> = HashMap::new();
+    drivers.insert(Brand::Oppo, Box::new(Driver::new(settings(0))));
     let mut last_err = String::new();
     loop {
         if !paused {
-            // Auto-connect follows audio: only buds the system has a link to. Buds are found by the vendor's
-            // control service (`BudsDevice.find`), or as the device that answered before; a known model name
-            // is the last resort. A user Connect also tries any other connected device.
+            // Auto-connect follows audio: only buds the system has a link to. Buds are found by the brand's
+            // control service or name (`Brand::detect`), or as the device that answered before; a known OPPO model
+            // name is the last resort. A user Connect also tries any other connected device.
             let known = remembered();
-            let rank = |d: &bt::Device| if d.vendor || known.contains(&d.addr) { 0 } else if is_known_name(&d.name) { 1 } else { 2 };
+            let rank = |d: &bt::Device| if d.brand.is_some() || known.contains(&d.addr) { 0 } else if is_known_name(&d.name) { 1 } else { 2 };
             // A user Connect first asks the system to bring up the audio of known buds that have no link.
             if manual {
                 for d in bt::paired().iter().filter(|d| !d.connected && rank(d) < 2) { bt::bring_up(d.addr); }
@@ -108,8 +141,12 @@ fn run(rx: Receiver<Cmd>, emit: Emit) {
             let mut devices: Vec<_> = bt::paired().into_iter().filter(|d| d.connected && (manual || rank(d) < 2)).collect();
             devices.sort_by_key(rank);
             for d in devices {
-                emit(Snapshot { status: Status::Connecting, name: d.name.clone(), ..Default::default() });
-                let link = match bt::connect(d.addr) {
+                // No brand claims them: OPPO, which has no name rule and some buds of which list no service.
+                let brand = d.brand.unwrap_or(Brand::Oppo);
+                // The pages keep their brand while the link comes up.
+                let pages = (brand != Brand::Oppo).then(|| json!({ "brand": brand.id() }));
+                emit(Snapshot { status: Status::Connecting, name: d.name.clone(), ..Default::default() }, pages);
+                let link = match bt::connect(d.addr, brand) {
                     Ok(l) => l,
                     Err(e) => {
                         // One line per new error, not one per 5 s rescan.
@@ -119,11 +156,12 @@ fn run(rx: Receiver<Cmd>, emit: Emit) {
                     }
                 };
                 last_err.clear();
-                log("NOTE", Vec::new(), Some(format!("Connected to {}", d.name)));
+                log("NOTE", Vec::new(), Some(format!("Connected to {} ({})", d.name, brand.id())));
+                let driver = drivers.entry(brand).or_insert_with(|| brand.driver()).as_mut();
                 // The link closes at the end of this block.
-                let end = Conn { link, addr: d.addr, driver: &mut driver, emit: &emit }.serve(&rx, d.name);
+                let end = Conn { link, addr: d.addr, driver: &mut *driver, emit: &emit }.serve(&rx, d.name);
                 let outs = driver.disconnected(now_ms());
-                Conn::effects(&emit, &driver, d.addr, outs);
+                effects(&emit, driver, d.addr, outs.into_iter().filter(|e| !matches!(e, Effect::Send(_))).collect());
                 match end {
                     End::Lost => log("NOTE", Vec::new(), Some("Connection lost".into())),
                     End::UserDisconnect => { log("NOTE", Vec::new(), Some("Disconnected".into())); paused = true }
@@ -131,53 +169,58 @@ fn run(rx: Receiver<Cmd>, emit: Emit) {
                 }
                 break;
             }
-            emit(driver.snapshot().clone());
+            let (snap, _) = state_of(drivers.get_mut(&Brand::Oppo).expect("OPPO driver").as_mut());
+            emit(snap, None);
         }
         manual = false;
         // An active engine needs its failure detector with no link too (a restart wait).
-        let outs = driver.tick(now_ms());
-        Conn::effects(&emit, &driver, 0, outs);
+        let mut waits = false;
+        for d in drivers.values_mut() {
+            let outs = d.tick(now_ms());
+            effects(&emit, d.as_mut(), 0, outs);
+            waits |= d.next_wake().is_some();
+        }
         // ponytail: a 5 s rescan while idle, 500 ms while the engine waits; a Windows device-change
         // notification if the rescan ever costs.
-        let wait = if driver.next_wake().is_some() { Duration::from_millis(500) } else { Duration::from_secs(5) };
+        let wait = if waits { Duration::from_millis(500) } else { Duration::from_secs(5) };
         match rx.recv_timeout(wait) {
-            Ok(Cmd::Connect) => { paused = false; manual = true; }
-            Ok(Cmd::Disconnect) => paused = true,
+            Ok(Ui::Connect) => { paused = false; manual = true; }
+            Ok(Ui::Disconnect) => paused = true,
             Ok(_) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
     }
 }
 
+/// Runs the driver's effects that need no link, and shows the state when it changed.
+fn effects(emit: &Emit, driver: &mut dyn BudsDriver, addr: u64, outs: Vec<Effect>) {
+    let mut changed = false;
+    for e in outs {
+        match e {
+            Effect::Send(_) => {}
+            Effect::Log { dir, bytes, human } => log(dir, bytes, human),
+            Effect::State => changed = true,
+            Effect::Hearing(h) => HEARING.lock().unwrap().push(h),
+            Effect::Save("case_level", value) => save_case_level(addr, value),
+            Effect::Save(key, value) => crate::save_setting(key, value),
+            // Buds that named their model are remembered, renamed or not.
+            Effect::Ready => if driver.common().model_id.is_some() { remember(addr) },
+            // The desktop has no ringer: the driver's NOTE line is the record.
+            Effect::FindPhone(_) | Effect::LidClose | Effect::CaseUnknown | Effect::Fallen | Effect::Gesture { .. } => {}
+        }
+    }
+    if changed { let (snap, own) = state_of(driver); emit(snap, own); }
+}
+
 struct Conn<'a> {
     link: bt::Link,
     /// 0 for the bridge.
     addr: u64,
-    driver: &'a mut Driver,
+    driver: &'a mut dyn BudsDriver,
     emit: &'a Emit,
 }
 
 impl Conn<'_> {
-    /// Runs the driver's effects that need no link, and shows the snapshot when it changed.
-    fn effects(emit: &Emit, driver: &Driver, addr: u64, outs: Vec<Effect>) {
-        let mut changed = false;
-        for e in outs {
-            match e {
-                Effect::Send(_) => {}
-                Effect::Log { dir, bytes, human } => log(dir, bytes, human),
-                Effect::State => changed = true,
-                Effect::Hearing(h) => HEARING.lock().unwrap().push(h),
-                Effect::Save("case_level", value) => save_case_level(addr, value),
-                Effect::Save(key, value) => crate::save_setting(key, value),
-                // Buds that named their model are remembered, renamed or not.
-                Effect::Ready => if driver.snapshot().model.is_some() { remember(addr) },
-                // The desktop has no ringer: the driver's NOTE line is the record.
-                Effect::FindPhone(_) => {}
-            }
-        }
-        if changed { emit(driver.snapshot().clone()); }
-    }
-
     /// Writes the frames, then runs the other effects. Err when the link is gone.
     fn run_effects(&mut self, outs: Vec<Effect>) -> Result<(), String> {
         let mut rest = Vec::new();
@@ -187,13 +230,19 @@ impl Conn<'_> {
                 e => rest.push(e),
             }
         }
-        Conn::effects(self.emit, self.driver, self.addr, rest);
+        effects(self.emit, self.driver, self.addr, rest);
         Ok(())
     }
 
-    fn serve(&mut self, rx: &Receiver<Cmd>, name: String) -> End {
-        self.driver.set_settings(settings(self.addr));
-        let outs = self.driver.connected(now_ms(), name);
+    fn serve(&mut self, rx: &Receiver<Ui>, name: String) -> End {
+        if let Some(o) = oppo(self.driver) { o.set_settings(settings(self.addr)); }
+        let mut outs = self.driver.connected(now_ms(), name);
+        // The user's model pick for another brand (`model_manual_<brand>`, `link::send`).
+        let brand = self.driver.brand();
+        if brand != Brand::Oppo {
+            let pick = crate::load_settings()[format!("model_manual_{}", brand.id())].clone();
+            outs.extend(self.driver.command(now_ms(), &json!({ "c": "model", "id": pick })).unwrap_or_default());
+        }
         match self.pump(rx, outs) {
             Ok(end) => end,
             Err(_) => End::Lost,
@@ -201,23 +250,26 @@ impl Conn<'_> {
     }
 
     /// The link loop: the UI's commands, the clock, and the bytes the buds send. The read waits 50 ms at most.
-    fn pump(&mut self, rx: &Receiver<Cmd>, first: Vec<Effect>) -> Result<End, String> {
+    fn pump(&mut self, rx: &Receiver<Ui>, first: Vec<Effect>) -> Result<End, String> {
         self.run_effects(first)?;
         let mut buf = [0u8; 1024];
         loop {
             loop {
-                match rx.try_recv() {
-                    Ok(Cmd::Disconnect) => return Ok(End::UserDisconnect),
-                    Ok(Cmd::Connect) => {}
-                    Ok(c) => {
-                        // A command can follow a settings change (the model pick).
-                        self.driver.set_settings(settings(self.addr));
-                        let outs = self.driver.command(now_ms(), c);
-                        self.run_effects(outs)?;
-                    }
+                let outs = match rx.try_recv() {
+                    Ok(Ui::Disconnect) => return Ok(End::UserDisconnect),
+                    Ok(Ui::Connect) => continue,
+                    // The OPPO pages' commands reach only an OPPO driver. A command can follow a settings change
+                    // (the model pick).
+                    Ok(Ui::Oppo(c)) => match oppo(self.driver) {
+                        Some(o) => { o.set_settings(settings(self.addr)); o.command(now_ms(), c) }
+                        None => continue,
+                    },
+                    // A command this brand does not have gives nothing.
+                    Ok(Ui::Json(v)) => self.driver.command(now_ms(), &v).unwrap_or_default(),
                     Err(TryRecvError::Empty) => break,
                     Err(TryRecvError::Disconnected) => return Ok(End::Quit),
-                }
+                };
+                self.run_effects(outs)?;
             }
             let outs = self.driver.tick(now_ms());
             self.run_effects(outs)?;
@@ -227,5 +279,22 @@ impl Conn<'_> {
                 self.run_effects(outs)?;
             }
         }
+    }
+}
+
+/// The snapshot of a link of another brand, from the brand-neutral state: the tray, the report and the overview read
+/// it. Levels in steps become percents. Wear uses the OPPO raw values (1 out, 3 in the ear, 4 in the case).
+pub(crate) fn common_snapshot(d: &dyn BudsDriver) -> Snapshot {
+    let c = d.common();
+    let wear = |w: Wear| match w { Wear::Unknown => None, Wear::InEar => Some(3), Wear::Out => Some(1), Wear::InCase => Some(4) };
+    Snapshot {
+        status: if c.connected { Status::On } else { Status::Off },
+        name: c.name,
+        battery: c.battery.map(|b| b.map(|l| ((l.value as u32 * 100 / l.max.max(1) as u32) as u8, l.charging))),
+        wear: [wear(c.wear[0]), wear(c.wear[1]), None],
+        anc: c.noise,
+        low_latency: c.low_latency,
+        firmware: d.app_state()["firmware"].as_str().map(Into::into),
+        ..Default::default()
     }
 }

@@ -146,8 +146,53 @@ fn the_all_zero_wear_push_reads_the_battery() {
     // 0x0204 subType 02: 3 parts, all 0 (lid closed).
     let e = d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[2, 3, 1, 0, 2, 0, 3, 0]));
     assert_eq!(sent(&e), [0x0106]);
+    assert!(e.iter().any(|e| matches!(e, Effect::LidClose)));
     let e = d.on_bytes(end + 2, 0, &build_packet(0x0204, 2, &[2, 3, 1, 3, 2, 3, 3, 4]));
     assert!(sent(&e).is_empty());
+    assert!(!e.iter().any(|e| matches!(e, Effect::LidClose)));
+}
+
+/// Fall detection: wear bit 3 with switch `16` on asks the shell once for each fall.
+#[test]
+fn the_fall_flag_with_the_lost_reminder_on_notifies_once() {
+    let fallen = |e: &[Effect]| e.iter().filter(|e| matches!(e, Effect::Fallen)).count();
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // Push 02: left in ear with bit 3, right in ear. Switch 16 not reported yet: no notice.
+    assert_eq!(fallen(&d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[2, 2, 1, 0x0B, 2, 3]))), 0);
+    d.on_bytes(end + 2, 0, &build_packet(0x810D, 2, &[0, 1, 0x16, 1]));
+    assert_eq!(fallen(&d.on_bytes(end + 3, 0, &build_packet(0x0204, 3, &[2, 2, 1, 0x09, 2, 3]))), 0, "still the same fall");
+    assert_eq!(fallen(&d.on_bytes(end + 4, 0, &build_packet(0x0204, 4, &[2, 2, 1, 1, 2, 3]))), 0);
+    assert_eq!(fallen(&d.on_bytes(end + 5, 0, &build_packet(0x0204, 5, &[2, 2, 1, 0x09, 2, 3]))), 1);
+    assert_eq!(fallen(&d.on_bytes(end + 6, 0, &build_packet(0x0204, 6, &[2, 2, 1, 0x09, 2, 3]))), 0);
+    // Switch off: no notice.
+    d.on_bytes(end + 7, 0, &build_packet(0x810D, 7, &[0, 1, 0x16, 0]));
+    d.on_bytes(end + 8, 0, &build_packet(0x0204, 8, &[2, 2, 1, 1, 2, 3]));
+    assert_eq!(fallen(&d.on_bytes(end + 9, 0, &build_packet(0x0204, 9, &[2, 2, 1, 0x09, 2, 3]))), 0);
+}
+
+/// A gesture push names the side, the gesture and the function for the shell ("Open app" on Android).
+#[test]
+fn a_gesture_push_tells_the_shell_which_gesture_fired() {
+    let mut d = Driver::new(Settings::default());
+    let end = init(&mut d);
+    // His Buds 4, right triple tap set to voice assistant: `F1 02 01 03 03 03`.
+    let e = d.on_bytes(end + 1, 0, &build_packet(0x0204, 1, &[0xF1, 2, 1, 3, 3, 3]));
+    assert!(e.iter().any(|e| matches!(e, Effect::Gesture { side: 2, act: 3, func: 3 })));
+    assert!(!e.iter().any(|e| matches!(e, Effect::State)));
+}
+
+/// Case level 0 or no case cell: the shell is asked for a level from outside the link (the BLE advertisement).
+#[test]
+fn a_battery_report_without_a_case_level_asks_for_one() {
+    let unknown = |cells: &[u8]| {
+        let mut d = Driver::new(Settings::default());
+        let end = init(&mut d);
+        d.on_bytes(end + 1, 0, &build_packet(0x8106, 0xF0, cells)).into_iter().any(|e| matches!(e, Effect::CaseUnknown))
+    };
+    assert!(unknown(&[0, 3, 1, 0x46, 2, 0x46, 3, 0]));
+    assert!(unknown(&[0, 2, 1, 0x46, 2, 0x46]));
+    assert!(!unknown(&[0, 3, 1, 0x46, 2, 0x46, 3, 0x32]));
 }
 
 #[test]
@@ -160,4 +205,17 @@ fn find_phone_rings_only_on_a_find_phone_model() {
     };
     assert!(rings(Some("050812")));
     assert!(!rings(None));
+}
+
+#[test]
+fn switches_stay_null_until_the_status_read_answers() {
+    // An empty map would erase the phone's saved reply, and with it the home rows of the last buds.
+    use buds_core::oppo::app_json::state;
+    let mut d = Driver::new(Settings::default());
+    d.connected(0, "X".into());
+    assert!(state(&d)["switches"].is_null());
+    d.on_bytes(5, 0, &build_packet(0x810D, 1, &[0, 1, 0x04, 1]));
+    assert_eq!(state(&d)["switches"]["4"], 1);
+    d.disconnected(10);
+    assert!(state(&d)["switches"].is_null());
 }

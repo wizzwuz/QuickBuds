@@ -99,6 +99,18 @@
         </activity>
 
         <activity
+            android:name=".ui.AssistantGestureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ui.SetupActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -169,6 +181,11 @@
             android:screenOrientation="portrait" />
 
         <activity
+            android:name=".ui.LowBatteryActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
             android:name=".ui.WidgetPageActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
@@ -219,18 +236,6 @@
             android:exported="false"
             android:configChanges="locale|layoutDirection|keyboard|keyboardHidden|navigation|touchscreen|smallestScreenSize|screenLayout"
             android:screenOrientation="portrait" />
-
-        <activity
-            android:name=".bluetooth.VoiceCommandActivity"
-            android:exported="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true"
-            android:noHistory="true">
-            <intent-filter android:priority="1000">
-                <action android:name="android.intent.action.VOICE_COMMAND" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
 
         <!--
           FileProvider for the app-update flow. The downloaded APK lives in the
@@ -340,6 +345,9 @@
             android:name=".bluetooth.PhoneRinger$StopReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".bluetooth.FallAlert$Dismiss"
+            android:exported="false" />
         <receiver
             android:name=".bluetooth.KeepAliveReceiver"
             android:exported="true">

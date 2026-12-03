@@ -2,10 +2,7 @@ package com.spizganed.quickbuds.ui
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.drawable.Drawable
-import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -13,7 +10,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import com.spizganed.quickbuds.R
 import com.spizganed.quickbuds.bluetooth.BudsService
 import com.spizganed.quickbuds.protocol.AncModes
@@ -328,7 +324,10 @@ class GestureActivity : Activity() {
      */
     private fun buildGestureRow(gesture: Gesture): View {
         val current = GestureConfigStore.load(this, side, gesture)
-        val summary = GestureConfigStore.describe(this, side, gesture, current)
+        // "Open app" names its app: "Open Spotify".
+        val app = AssistantGesture.app(this, side, gesture)?.let { AssistantGesture.label(this, it) }
+        val summary = if (current == listOf(GestureAction.OPEN_APP) && app != null) getString(R.string.gesture_open_app_named, app)
+            else GestureConfigStore.describe(this, current)
 
 
         // NO SUBTITLE, on any gesture row.
@@ -349,6 +348,27 @@ class GestureActivity : Activity() {
         ) { showActionDialog(gesture) }
 
         return row
+    }
+
+    /**
+     * The app picker of "Open app": the launchable apps, the gesture's app lit. A tap saves the app, sets the gesture
+     * and closes. The note says how Android must route the command to QuickBuds.
+     */
+    private fun showAppPicker(gesture: Gesture) {
+        val current = AssistantGesture.app(this, side, gesture)
+        val sheet = BottomSheetDialog(this)
+        sheet.title(getString(R.string.gesture_action_open_app))
+            .message(getString(R.string.open_app_hint))
+            .items(AssistantGesture.launchableApps(this).map { (pkg, label) ->
+                BottomSheetDialog.Item(label, selected = pkg == current, onClick = {
+                    AssistantGesture.setApp(this, side, gesture, pkg)
+                    GestureConfigStore.save(this, side, gesture, listOf(GestureAction.OPEN_APP))
+                    writeToBuds(gesture, listOf(GestureAction.OPEN_APP))
+                    render()
+                })
+            })
+            .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
+        sheet.show()
     }
 
     /**
@@ -454,32 +474,22 @@ class GestureActivity : Activity() {
         val selected = GestureConfigStore.load(this, side, gesture).toMutableList()
 
         if (!gesture.multiSelect) {
-            val labels = options.map {
-                if (it == GestureAction.CUSTOM_APP) {
-                    val label = GestureConfigStore.getCustomAppLabel(this, side, gesture)
-                    if (!label.isNullOrEmpty()) "${getString(it.labelRes)} ($label)" else getString(it.labelRes)
-                } else getString(it.labelRes)
-            }
-            choose(getString(gesture.labelRes), labels, options.indexOfFirst { selected.contains(it) }) { i ->
-                val chosen = options[i]
-                if (chosen == GestureAction.CUSTOM_APP) {
-                    showAppPickerDialog(gesture)
-                } else {
-                    GestureConfigStore.clearCustomApp(this, side, gesture)
-                    GestureConfigStore.save(this, side, gesture, listOf(chosen))
-                    writeToBuds(gesture, listOf(chosen))
-                    render()
-                }
+            val now = options.indexOfFirst { selected.contains(it) }
+            // Done on "Open app" opens the app picker, also when it was already chosen (to change the app).
+            choose(getString(gesture.labelRes), options.map { getString(it.labelRes) }, now, always = true) { i ->
+                if (options[i] == GestureAction.OPEN_APP) { showAppPicker(gesture); return@choose }
+                if (i == now) return@choose
+                AssistantGesture.setApp(this, side, gesture, null)
+                GestureConfigStore.save(this, side, gesture, listOf(options[i]))
+                writeToBuds(gesture, listOf(options[i]))
+                render()
             }
             return
         }
 
         // ONE sheet, updated in place. Toggling rebuilds only the rows and the
         // message, so the sheet does not stack or flicker on every tap.
-        val working = options.filter { selected.contains(it) }.toMutableList().ifEmpty {
-            if (options.size >= model.holdMin) options.take(maxOf(model.holdMin, 2)).toMutableList()
-            else options.toMutableList()
-        }
+        val working = options.filter { selected.contains(it) }.toMutableList()
 
         val sheet = BottomSheetDialog(this)
         sheet.title(getString(gesture.labelRes))
@@ -524,102 +534,32 @@ class GestureActivity : Activity() {
      */
     private fun showHoldChoiceDialog() {
         val current = GestureConfigStore.load(this, side, Gesture.TAP_HOLD)
-        val isCustomApp = current.contains(GestureAction.CUSTOM_APP)
-        val noise = !isCustomApp && current.any { it.holdModeType >= 0 }
-        val choices = model.holdChoices
+        val noise = current.any { it.holdModeType >= 0 }
+        // Null is the noise cycle. "Open app" follows Voice assistant, as on the other rows.
+        val choices: List<GestureAction?> = model.holdChoices.flatMap { bit ->
+            if (bit == GestureModel.HOLD_NOISE) listOf(null)
+            else GestureAction.values().first { it.supportBit == bit }.let {
+                if (it == GestureAction.VOICE_ASSISTANT) listOf(it, GestureAction.OPEN_APP) else listOf(it)
+            }
+        }
         choose(
             getString(Gesture.TAP_HOLD.labelRes),
-            choices.map { bit ->
-                when (bit) {
-                    GestureModel.HOLD_NOISE -> getString(R.string.anc_section)
-                    GestureModel.HOLD_CUSTOM_APP -> {
-                        val label = GestureConfigStore.getCustomAppLabel(this, side, Gesture.TAP_HOLD)
-                        if (!label.isNullOrEmpty()) "${getString(R.string.gesture_action_custom_app)} ($label)" else getString(R.string.gesture_action_custom_app)
-                    }
-                    else -> getString(GestureAction.values().first { it.supportBit == bit }.labelRes)
-                }
-            },
-            choices.indexOfFirst { bit ->
-                when (bit) {
-                    GestureModel.HOLD_NOISE -> noise
-                    GestureModel.HOLD_CUSTOM_APP -> isCustomApp
-                    else -> current == listOf(GestureAction.values().first { it.supportBit == bit })
-                }
-            },
+            choices.map { a -> if (a == null) getString(R.string.anc_section) else getString(a.labelRes) },
+            choices.indexOfFirst { a -> if (a == null) noise else current == listOf(a) },
             always = true
         ) { i ->
-            val bit = choices[i]
-            when (bit) {
-                GestureModel.HOLD_NOISE -> {
-                    GestureConfigStore.clearCustomApp(this, side, Gesture.TAP_HOLD)
-                    if (!model.perBudHold) {
-                        val otherSide = if (side == GestureSide.LEFT) GestureSide.RIGHT else GestureSide.LEFT
-                        GestureConfigStore.clearCustomApp(this, otherSide, Gesture.TAP_HOLD)
-                    }
-                    showActionDialog(Gesture.TAP_HOLD, noiseModes = true)
-                }
-                GestureModel.HOLD_CUSTOM_APP -> {
-                    showAppPickerDialog(Gesture.TAP_HOLD)
-                }
+            val action = choices[i]
+            // Noise control opens the mode dialog, "Open app" the app picker; the others commit here.
+            when (action) {
+                null -> showActionDialog(Gesture.TAP_HOLD, noiseModes = true)
+                GestureAction.OPEN_APP -> showAppPicker(Gesture.TAP_HOLD)
                 else -> {
-                    GestureConfigStore.clearCustomApp(this, side, Gesture.TAP_HOLD)
-                    if (!model.perBudHold) {
-                        val otherSide = if (side == GestureSide.LEFT) GestureSide.RIGHT else GestureSide.LEFT
-                        GestureConfigStore.clearCustomApp(this, otherSide, Gesture.TAP_HOLD)
-                    }
-                    val action = GestureAction.values().first { it.supportBit == bit }
+                    AssistantGesture.setApp(this, side, Gesture.TAP_HOLD, null)
                     GestureConfigStore.save(this, side, Gesture.TAP_HOLD, listOf(action))
                     writeToBuds(Gesture.TAP_HOLD, listOf(action))
                     render()
                 }
             }
         }
-    }
-
-    private fun showAppPickerDialog(gesture: Gesture) {
-        val pm = packageManager
-        val mainIntent = Intent(Intent.ACTION_MAIN, null).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val resolveList = pm.queryIntentActivities(mainIntent, 0)
-        data class AppEntry(val pkg: String, val label: String, val icon: Drawable)
-        val appList = resolveList.map { info ->
-            AppEntry(
-                pkg = info.activityInfo.packageName,
-                label = info.loadLabel(pm)?.toString() ?: info.activityInfo.packageName,
-                icon = info.loadIcon(pm)
-            )
-        }.sortedBy { it.label.lowercase() }
-
-        val currentPkg = GestureConfigStore.getCustomApp(this, side, gesture)
-        val sheet = BottomSheetDialog(this)
-        sheet.title(getString(R.string.gesture_custom_app_picker_title))
-            .dismissOnSelect(true)
-            .message(getString(R.string.gesture_custom_app_overlay_tip))
-            .items(appList.map { app ->
-                BottomSheetDialog.Item(
-                    label = app.label,
-                    selected = app.pkg == currentPkg,
-                    icon = app.icon,
-                    onClick = {
-                        GestureConfigStore.saveCustomApp(this@GestureActivity, side, gesture, app.pkg, app.label)
-                        GestureConfigStore.save(this@GestureActivity, side, gesture, listOf(GestureAction.CUSTOM_APP))
-                        if (gesture == Gesture.TAP_HOLD && !model.perBudHold) {
-                            val otherSide = if (side == GestureSide.LEFT) GestureSide.RIGHT else GestureSide.LEFT
-                            GestureConfigStore.saveCustomApp(this@GestureActivity, otherSide, gesture, app.pkg, app.label)
-                            GestureConfigStore.save(this@GestureActivity, otherSide, gesture, listOf(GestureAction.CUSTOM_APP))
-                        }
-                        writeToBuds(gesture, listOf(GestureAction.CUSTOM_APP))
-                        render()
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@GestureActivity)) {
-                            try {
-                                Toast.makeText(this@GestureActivity, R.string.gesture_custom_app_overlay_tip, Toast.LENGTH_LONG).show()
-                            } catch (_: Exception) {}
-                        }
-                    }
-                )
-            })
-            .cancel(getString(R.string.dialog_cancel)) { sheet.close() }
-        sheet.show()
     }
 }

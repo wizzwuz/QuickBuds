@@ -22,6 +22,7 @@ import com.spizganed.quickbuds.protocol.Capabilities
 import com.spizganed.quickbuds.protocol.OpoProtocol
 import com.spizganed.quickbuds.protocol.RowRules
 import com.spizganed.quickbuds.protocol.Feature
+import com.spizganed.quickbuds.protocol.ModelCatalog
 
 /**
  * Earbud settings — the hub for everything about the buds themselves rather than the sound
@@ -50,6 +51,13 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
     private val featureRows = HashMap<Int, LinearLayout>()
     private val featureSubs = HashMap<Int, Int>()
     private var syncing = false
+
+    private fun openFind() {
+        FindBudsSheet(this) { on ->
+            startService(Intent(this, BudsService::class.java).setAction(BudsService.ACTION_FIND_BUDS)
+                .putExtra(BudsService.EXTRA_FIND_ON, on))
+        }.show()
+    }
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -102,11 +110,11 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             wearSheet = WearSheet(this, { requestFeature(Feature.AUTO_PLAY_PAUSE, it) },
                 manager?.featureStates?.get(Feature.AUTO_PLAY_PAUSE)).also { it.show() }
         }
-        sheetRow(R.drawable.ic_find_buds, R.string.row_find_title, R.string.row_find_sub, RowRules.FIND in rows) {
-            FindBudsSheet(this) { on ->
-                startService(Intent(this, BudsService::class.java).setAction(BudsService.ACTION_FIND_BUDS)
-                    .putExtra(BudsService.EXTRA_FIND_ON, on))
-            }.show()
+        sheetRow(R.drawable.ic_find_buds, R.string.row_find_title, R.string.row_find_sub, RowRules.FIND in rows) { openFind() }
+        // The fall notification's "Find my earbuds" ([com.spizganed.quickbuds.bluetooth.FallAlert]).
+        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_FIND, false)) {
+            com.spizganed.quickbuds.bluetooth.FallAlert.cancel(this)
+            if (RowRules.FIND in rows) openFind()
         }
         sheetRow(R.drawable.ic_earbud, R.string.fit_title, R.string.fit_sub, RowRules.FIT in rows) {
             fitSheet = FitTestSheet(this) { on -> manager?.fitTest(on) }.also { it.show() }
@@ -258,8 +266,10 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
             R.string.row_adaptive_ear_title, R.string.row_adaptive_ear_sub)
         syncSwitch(RowRules.SLEEP_PAUSE, Feature.SLEEP_PAUSE, R.drawable.ic_earbud,
             R.string.row_sleep_title, R.string.row_sleep_sub)
+        // HeyMelody lists the lost reminder only on some models. Other buds that report switch 16 get "experimental".
         syncSwitch(RowRules.LOST_REMINDER, Feature.LOST_REMIND, R.drawable.ic_find_buds,
-            R.string.row_lost_title, R.string.row_lost_sub)
+            if (ModelCatalog.profile(this).lostReminder) R.string.row_lost_title else R.string.row_lost_title_experimental,
+            R.string.row_lost_sub)
         syncSwitch(RowRules.SPEECH_PERCEPTION, Feature.SPEECH_PERCEPTION, R.drawable.ic_transparency,
             R.string.row_speech_title, R.string.row_speech_sub)
         syncSwitch(RowRules.HEARING_OPTIMIZE, Feature.HEARING_OPTIMIZE, R.drawable.ic_hearing,
@@ -475,4 +485,9 @@ class EarbudSettingsActivity : Activity(), BudsConnectionManager.Listener {
         left: Int?, case: Int?, right: Int?,
         chargingLeft: Boolean, chargingCase: Boolean, chargingRight: Boolean
     ) {}
+
+    companion object {
+        /** Opens the Find my earbuds sheet at start. */
+        const val EXTRA_OPEN_FIND = "openFind"
+    }
 }
